@@ -128,6 +128,6 @@ Verification:
 ## Current risks
 
 - Docker is not installed; deployment packaging cannot be fully runtime-verified until Phase 7.
-- Free disk space is limited (~1.1 GB free after Phase 1); keep caches and dependencies lean.
+- Free disk space is limited (~3.8 GB free after Phase 1); keep caches and dependencies lean.
 - Historical inventory value is intentionally not reconstructed; only current value is reported.
 - PostgreSQL superuser password is stored outside the repository in the temp directory; move it to a password manager.
