@@ -43,7 +43,7 @@ function SheetContent({
       >
         {children}
         <SheetPrimitive.Close
-          className="absolute top-4 right-4 rounded-sm opacity-70 transition-opacity hover:opacity-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+          className="absolute top-2.5 right-2.5 inline-flex size-10 items-center justify-center rounded-md opacity-70 transition-colors hover:bg-accent hover:opacity-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           aria-label="Close panel"
         >
           <X className="size-4" />
@@ -54,7 +54,7 @@ function SheetContent({
 }
 
 function SheetHeader({ className, ...props }: React.ComponentProps<"div">) {
-  return <div className={cn("flex flex-col gap-1.5 p-6 pb-0", className)} {...props} />;
+  return <div className={cn("flex flex-col gap-1.5 p-6 pr-12 pb-0", className)} {...props} />;
 }
 
 function SheetFooter({ className, ...props }: React.ComponentProps<"div">) {

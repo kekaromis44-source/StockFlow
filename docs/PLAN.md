@@ -95,6 +95,8 @@ Verification:
 
 ## Phase 6 — Quality and polish
 
+Pre-phase skills-based quality pass complete: see [QUALITY_AUDIT.md](QUALITY_AUDIT.md). It added `AGENTS.md` skill routing, Playwright E2E scripts, timezone/tenancy tests, report cache/state fixes, and accessibility/contrast/mobile fixes; the remaining backlog below is still in scope for Phase 6.
+
 Deliverables:
 - Complete backend integration suite and frontend component tests.
 - Playwright smoke test for login → product → stock in → stock out.

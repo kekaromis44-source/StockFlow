@@ -33,14 +33,14 @@ export function InvitePage() {
   if (status === "loading") {
     return (
       <div className="flex items-center justify-center py-16 text-muted-foreground">
-        <Loader2 className="size-6 animate-spin text-primary" />
+        <Loader2 className="size-6 animate-spin text-primary-text" />
       </div>
     );
   }
   if (!token) {
     return (
       <div className="space-y-5 text-center">
-        <div className="mx-auto flex size-12 items-center justify-center rounded-xl bg-destructive/10 text-destructive">
+        <div className="mx-auto flex size-12 items-center justify-center rounded-xl bg-destructive/10 text-destructive-text">
           <Link2Off className="size-5" />
         </div>
         <div className="space-y-1.5">
@@ -76,7 +76,7 @@ export function InvitePage() {
   return (
     <div className="space-y-7">
       <div className="space-y-2">
-        <p className="text-xs font-semibold tracking-[0.16em] text-primary uppercase">Invitation</p>
+        <p className="text-xs font-semibold tracking-[0.16em] text-primary-text uppercase">Invitation</p>
         <h1 className="text-2xl font-semibold tracking-tight">Join your team on StockFlow</h1>
         <p className="text-sm text-muted-foreground">
           Choose your name and a password to activate your account.
@@ -133,7 +133,7 @@ export function InvitePage() {
 
       <p className="text-center text-xs text-muted-foreground">
         Already have an account?{" "}
-        <Link to="/login" className="font-medium text-primary hover:underline">
+        <Link to="/login" className="font-medium text-primary-text hover:underline">
           Sign in
         </Link>
       </p>

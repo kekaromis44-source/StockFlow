@@ -175,7 +175,7 @@ export function ProductsPage() {
           <div className="flex items-center gap-2">
             <Link
               to={`/products/${product.id}`}
-              className="max-w-56 truncate font-medium text-foreground hover:text-primary"
+              className="max-w-56 truncate font-medium text-foreground hover:text-primary-text"
             >
               {product.name}
             </Link>
@@ -309,7 +309,7 @@ export function ProductsPage() {
               disabled={exporting}
             >
               <Download />
-              Export CSV
+              {exporting ? "Exporting…" : "Export CSV"}
             </Button>
             {manage ? (
               <>

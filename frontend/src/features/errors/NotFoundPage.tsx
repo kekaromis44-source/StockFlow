@@ -9,7 +9,7 @@ export function NotFoundPage() {
         <Compass className="size-6" />
       </div>
       <div className="space-y-1.5">
-        <p className="text-xs font-semibold tracking-[0.16em] text-primary uppercase">404</p>
+        <p className="text-xs font-semibold tracking-[0.16em] text-primary-text uppercase">404</p>
         <h1 className="text-2xl font-semibold tracking-tight">This page could not be found</h1>
         <p className="mx-auto max-w-md text-sm text-muted-foreground">
           The page may have been moved, or the link may be incorrect. Head back to the dashboard to

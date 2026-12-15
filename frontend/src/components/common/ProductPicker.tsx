@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState, type KeyboardEvent } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Check, ChevronsUpDown, PackageSearch } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -36,8 +36,10 @@ export function ProductPicker({
   className,
   id,
 }: ProductPickerProps) {
+  const listboxId = useId();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
+  const [activeIndex, setActiveIndex] = useState(-1);
   const debouncedSearch = useDebounce(search, 250);
 
   const selectedQuery = useQuery({
@@ -61,13 +63,57 @@ export function ProductPicker({
 
   const selected = selectedQuery.data;
   const results = resultsQuery.data?.items ?? [];
+  const activeResultIndex =
+    results.length > 0 && activeIndex >= 0 && activeIndex < results.length ? activeIndex : -1;
+  const optionId = (index: number) => `${listboxId}-option-${index}`;
+
+  const choose = (product: Product) => {
+    onChange(product);
+    setOpen(false);
+    setSearch("");
+    setActiveIndex(-1);
+  };
+
+  const moveActive = (delta: number) => {
+    if (results.length === 0) return;
+    const next =
+      activeIndex < 0
+        ? delta > 0
+          ? 0
+          : results.length - 1
+        : (activeIndex + delta + results.length) % results.length;
+    setActiveIndex(next);
+    requestAnimationFrame(() => {
+      document
+        .getElementById(`${listboxId}-option-${next}`)
+        ?.scrollIntoView({ block: "nearest" });
+    });
+  };
+
+  const handleSearchKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      moveActive(1);
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      moveActive(-1);
+    } else if (event.key === "Enter") {
+      event.preventDefault();
+      if (activeResultIndex >= 0 && results[activeResultIndex]) {
+        choose(results[activeResultIndex]);
+      }
+    }
+  };
 
   return (
     <Popover
       open={open}
       onOpenChange={(nextOpen) => {
         setOpen(nextOpen);
-        if (!nextOpen) setSearch("");
+        if (!nextOpen) {
+          setSearch("");
+          setActiveIndex(-1);
+        }
       }}
     >
       <PopoverTrigger asChild>
@@ -75,7 +121,7 @@ export function ProductPicker({
           id={id}
           type="button"
           variant="outline"
-          role="combobox"
+          aria-haspopup="listbox"
           aria-expanded={open}
           aria-invalid={invalid || undefined}
           disabled={disabled}
@@ -96,13 +142,31 @@ export function ProductPicker({
         <div className="border-b border-border p-2">
           <Input
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setActiveIndex(-1);
+            }}
+            onKeyDown={handleSearchKeyDown}
             placeholder="Search by name, SKU, or barcode…"
+            role="combobox"
+            aria-label="Search products"
+            aria-expanded={open}
+            aria-controls={listboxId}
+            aria-autocomplete="list"
+            aria-activedescendant={
+              activeResultIndex >= 0 ? optionId(activeResultIndex) : undefined
+            }
+            autoComplete="off"
             className="h-8"
             autoFocus
           />
         </div>
-        <div className="max-h-72 overflow-y-auto p-1">
+        <div
+          id={listboxId}
+          role={results.length > 0 ? "listbox" : undefined}
+          aria-label="Products"
+          className="max-h-72 overflow-y-auto p-1"
+        >
           {resultsQuery.isLoading ? (
             <div className="space-y-2 p-2">
               {Array.from({ length: 4 }).map((_, index) => (
@@ -128,20 +192,22 @@ export function ProductPicker({
               No products match “{debouncedSearch}”.
             </div>
           ) : (
-            results.map((product) => {
+            results.map((product, index) => {
               const isSelected = product.id === value;
+              const isActive = index === activeResultIndex;
               return (
                 <button
                   key={product.id}
+                  id={optionId(index)}
                   type="button"
-                  onClick={() => {
-                    onChange(product);
-                    setOpen(false);
-                    setSearch("");
-                  }}
+                  role="option"
+                  aria-selected={isSelected}
+                  tabIndex={-1}
+                  onMouseEnter={() => setActiveIndex(index)}
+                  onClick={() => choose(product)}
                   className={cn(
                     "flex w-full items-center justify-between gap-3 rounded-sm px-2 py-2 text-left transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:outline-none",
-                    isSelected && "bg-accent/70",
+                    (isSelected || isActive) && "bg-accent/70",
                   )}
                 >
                   <div className="min-w-0">
@@ -152,7 +218,7 @@ export function ProductPicker({
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
                     <Badge variant={QUANTITY_TONE[product.status]}>{product.quantity} in stock</Badge>
-                    {isSelected ? <Check className="size-4 text-primary" /> : null}
+                    {isSelected ? <Check className="size-4 text-primary-text" /> : null}
                   </div>
                 </button>
               );

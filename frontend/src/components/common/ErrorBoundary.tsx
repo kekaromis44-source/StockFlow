@@ -1,5 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { AlertTriangle, RotateCw } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -25,7 +26,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
       return (
         <div className="flex min-h-screen items-center justify-center bg-background p-6">
           <div className="w-full max-w-md space-y-4 rounded-xl border border-border bg-card p-8 text-center shadow-sm">
-            <div className="mx-auto flex size-12 items-center justify-center rounded-xl bg-destructive/10 text-destructive">
+            <div className="mx-auto flex size-12 items-center justify-center rounded-xl bg-destructive/10 text-destructive-text">
               <AlertTriangle className="size-6" />
             </div>
             <div className="space-y-1.5">
@@ -34,14 +35,10 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
                 An unexpected error interrupted this page. Reload to continue working in StockFlow.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => window.location.reload()}
-              className="inline-flex h-9 items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-            >
-              <RotateCw className="size-4" />
+            <Button type="button" onClick={() => window.location.reload()}>
+              <RotateCw />
               Reload page
-            </button>
+            </Button>
           </div>
         </div>
       );

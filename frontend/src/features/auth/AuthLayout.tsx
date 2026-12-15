@@ -44,7 +44,7 @@ export function AuthLayout() {
           <ul className="space-y-5">
             {FEATURES.map((feature) => (
               <li key={feature.title} className="flex gap-3.5">
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-primary">
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-primary-text">
                   <feature.icon className="size-4" />
                 </div>
                 <div className="space-y-0.5">

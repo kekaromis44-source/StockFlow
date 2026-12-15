@@ -14,7 +14,7 @@ export function ReportsPage() {
       />
 
       <Tabs defaultValue="inventory">
-        <TabsList className="w-full overflow-x-auto sm:w-fit">
+        <TabsList className="w-full justify-start overflow-x-auto sm:w-fit">
           <TabsTrigger value="inventory">
             <Boxes />
             Inventory Value

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
   ArrowLeftRight,
   Download,
@@ -55,6 +55,7 @@ import {
   formatNumber,
   formatShortDate,
 } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import { reportsApi } from "@/services/reports";
 import type { ReportInterval } from "@/types/api";
 
@@ -71,11 +72,10 @@ function isoDate(date: Date, timezone: string): string {
 }
 
 function initialRange(days: number, timezone: string): { from: string; to: string } {
-  const now = Date.now();
-  return {
-    from: isoDate(new Date(now - (days - 1) * 86_400_000), timezone),
-    to: isoDate(new Date(now), timezone),
-  };
+  const today = isoDate(new Date(), timezone);
+  const [year, month, day] = today.split("-").map(Number);
+  const from = new Date(Date.UTC(year, month - 1, day - (days - 1)));
+  return { from: from.toISOString().slice(0, 10), to: today };
 }
 
 function periodLabel(value: string, interval: ReportInterval): string {
@@ -115,6 +115,7 @@ export function StockFlowReportTab() {
   const reportQuery = useQuery({
     queryKey: ["reports", "stock-flow", filters],
     queryFn: () => reportsApi.stockFlow(filters),
+    placeholderData: keepPreviousData,
   });
 
   const handleExport = async () => {
@@ -184,7 +185,7 @@ export function StockFlowReportTab() {
           <ClearableProductPicker value={productId} onChange={setProductId} />
           {hasFilters ? (
             <Button type="button" variant="ghost" size="sm" onClick={clearFilters}>
-              Reset
+              Clear filters
             </Button>
           ) : null}
         </div>
@@ -219,7 +220,13 @@ export function StockFlowReportTab() {
           const empty = summary.total_movements === 0;
 
           return (
-            <>
+            <div
+              className={cn(
+                "space-y-6 transition-opacity duration-150",
+                reportQuery.isFetching && "opacity-60",
+              )}
+              aria-busy={reportQuery.isFetching || undefined}
+            >
               <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
                 <KpiCard
                   title="Stock In"
@@ -265,8 +272,8 @@ export function StockFlowReportTab() {
                 />
               </div>
 
-              <div className="grid gap-4 xl:grid-cols-3">
-                <Card className="xl:col-span-2">
+              <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+                <Card className="min-w-0 xl:col-span-2">
                   <CardHeader>
                     <CardTitle>Stock Flow Over Time</CardTitle>
                     <CardDescription>
@@ -281,7 +288,11 @@ export function StockFlowReportTab() {
                         description="Adjust the date range, category, or product filter to see movements."
                       />
                     ) : (
-                      <div className="h-[320px] w-full">
+                      <div
+                        className="h-[320px] w-full"
+                        role="img"
+                        aria-label={`Stock flow from ${formatShortDate(date_from)} to ${formatShortDate(date_to)}: ${summary.total_in_quantity} units in, ${summary.total_out_quantity} units out, ${summary.adjustment_movements} adjustments.`}
+                      >
                         <ResponsiveContainer width="100%" height="100%">
                           <ComposedChart
                             data={chartData}
@@ -339,6 +350,7 @@ export function StockFlowReportTab() {
                               fill="var(--chart-2)"
                               radius={[4, 4, 0, 0]}
                               maxBarSize={16}
+                              isAnimationActive={false}
                             />
                             <Bar
                               dataKey="stock_out"
@@ -346,6 +358,7 @@ export function StockFlowReportTab() {
                               fill="var(--chart-4)"
                               radius={[4, 4, 0, 0]}
                               maxBarSize={16}
+                              isAnimationActive={false}
                             />
                             <Line
                               type="monotone"
@@ -354,6 +367,7 @@ export function StockFlowReportTab() {
                               stroke="var(--chart-1)"
                               strokeWidth={2}
                               dot={false}
+                              isAnimationActive={false}
                             />
                           </ComposedChart>
                         </ResponsiveContainer>
@@ -362,7 +376,7 @@ export function StockFlowReportTab() {
                   </CardContent>
                 </Card>
 
-                <Card>
+                <Card className="min-w-0">
                   <CardHeader>
                     <CardTitle>Flow by Category</CardTitle>
                     <CardDescription>Where stock entered and left.</CardDescription>
@@ -382,6 +396,7 @@ export function StockFlowReportTab() {
                               <TableHead>Category</TableHead>
                               <TableHead className="text-right">In</TableHead>
                               <TableHead className="text-right">Out</TableHead>
+                              <TableHead className="text-right">Adjustment</TableHead>
                               <TableHead className="text-right">Net</TableHead>
                             </TableRow>
                           </TableHeader>
@@ -399,8 +414,13 @@ export function StockFlowReportTab() {
                                 <TableCell className="text-right text-success tabular-nums">
                                   {formatNumber(category.stock_in)}
                                 </TableCell>
-                                <TableCell className="text-right text-destructive tabular-nums">
+                                <TableCell className="text-right text-destructive-text tabular-nums">
                                   {formatNumber(category.stock_out)}
+                                </TableCell>
+                                <TableCell className="text-right tabular-nums">
+                                  {category.adjustment_delta > 0
+                                    ? `+${formatNumber(category.adjustment_delta)}`
+                                    : formatNumber(category.adjustment_delta)}
                                 </TableCell>
                                 <TableCell className="text-right font-medium tabular-nums">
                                   {category.net > 0
@@ -449,7 +469,7 @@ export function StockFlowReportTab() {
                               <TableCell className="text-right text-success tabular-nums">
                                 {formatNumber(point.stock_in)}
                               </TableCell>
-                              <TableCell className="text-right text-destructive tabular-nums">
+                              <TableCell className="text-right text-destructive-text tabular-nums">
                                 {formatNumber(point.stock_out)}
                               </TableCell>
                               <TableCell className="text-right tabular-nums">
@@ -475,7 +495,7 @@ export function StockFlowReportTab() {
                   </CardContent>
                 </Card>
               ) : null}
-            </>
+            </div>
           );
         })()
       )}

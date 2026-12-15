@@ -25,8 +25,8 @@ function CardHeader({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-function CardTitle({ className, ...props }: React.ComponentProps<"div">) {
-  return <div className={cn("leading-none font-semibold tracking-tight", className)} {...props} />;
+function CardTitle({ className, ...props }: React.ComponentProps<"h2">) {
+  return <h2 className={cn("leading-none font-semibold tracking-tight", className)} {...props} />;
 }
 
 function CardDescription({ className, ...props }: React.ComponentProps<"div">) {

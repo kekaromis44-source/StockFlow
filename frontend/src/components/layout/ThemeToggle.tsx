@@ -34,7 +34,7 @@ export function ThemeToggle() {
           <DropdownMenuItem key={option.value} onSelect={() => setTheme(option.value)}>
             <option.icon />
             <span>{option.label}</span>
-            {theme === option.value ? <Check className="ml-auto text-primary" /> : null}
+            {theme === option.value ? <Check className="ml-auto text-primary-text" /> : null}
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>

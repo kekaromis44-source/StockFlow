@@ -14,16 +14,18 @@
   --popover-foreground: #18181b;
   --primary: #7c3aed;
   --primary-foreground: #ffffff;
+  --primary-text: #6d28d9;
   --secondary: #f1f1f3;
   --secondary-foreground: #27272a;
   --muted: #f1f1f3;
-  --muted-foreground: #71717a;
+  --muted-foreground: #5f5f6a;
   --accent: #f3efff;
   --accent-foreground: #4c1d95;
-  --destructive: #dc2626;
+  --destructive: #b91c1c;
   --destructive-foreground: #ffffff;
-  --success: #16a34a;
-  --warning: #d97706;
+  --destructive-text: #b91c1c;
+  --success: #166534;
+  --warning: #92400e;
   --border: #e4e4e7;
   --input: #d4d4d8;
   --ring: #7c3aed;
@@ -46,21 +48,23 @@
   --card-foreground: #f4f4f5;
   --popover: #15191f;
   --popover-foreground: #f4f4f5;
-  --primary: #8b5cf6;
+  --primary: #7c3aed;
   --primary-foreground: #ffffff;
+  --primary-text: #a78bfa;
   --secondary: #1b1f27;
   --secondary-foreground: #e4e4e7;
   --muted: #1a1e25;
   --muted-foreground: #9ca3af;
   --accent: #211c33;
   --accent-foreground: #ede9fe;
-  --destructive: #ef4444;
+  --destructive: #dc2626;
   --destructive-foreground: #ffffff;
+  --destructive-text: #f87171;
   --success: #22c55e;
   --warning: #f59e0b;
   --border: #262b33;
   --input: #2d333d;
-  --ring: #8b5cf6;
+  --ring: #a78bfa;
   --sidebar: #0e1115;
   --sidebar-foreground: #d4d4d8;
   --sidebar-accent: #1c1830;
@@ -82,6 +86,7 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-text: var(--primary-text);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -90,6 +95,7 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-text: var(--destructive-text);
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-border: var(--border);
@@ -115,7 +121,7 @@
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border outline-ring;
   }
 
   html {
@@ -155,5 +161,16 @@
 
   ::-webkit-scrollbar-track {
     background: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

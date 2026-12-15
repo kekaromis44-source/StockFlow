@@ -43,7 +43,7 @@ export function LoginPage() {
   if (status === "loading" || setupStatus.isLoading) {
     return (
       <div className="flex items-center justify-center py-16 text-muted-foreground">
-        <Loader2 className="size-6 animate-spin text-primary" />
+        <Loader2 className="size-6 animate-spin text-primary-text" />
       </div>
     );
   }
@@ -78,7 +78,7 @@ export function LoginPage() {
   return (
     <div className="space-y-7">
       <div className="space-y-2">
-        <p className="text-xs font-semibold tracking-[0.16em] text-primary uppercase">Welcome back</p>
+        <p className="text-xs font-semibold tracking-[0.16em] text-primary-text uppercase">Welcome back</p>
         <h1 className="text-2xl font-semibold tracking-tight">Sign in to StockFlow</h1>
         <p className="text-sm text-muted-foreground">
           Use your workspace account to manage inventory and review activity.

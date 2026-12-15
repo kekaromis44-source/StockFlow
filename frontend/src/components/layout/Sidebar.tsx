@@ -84,7 +84,7 @@ export function Sidebar({ onNavigate, className }: SidebarProps) {
                 <item.icon className="size-4 shrink-0" />
                 <span className="truncate">{item.label}</span>
                 {"alertBadge" in item && item.alertBadge && alertCount > 0 ? (
-                  <span className="ml-auto rounded-full bg-destructive/15 px-2 py-0.5 text-[11px] font-semibold text-destructive">
+                  <span className="ml-auto rounded-full bg-destructive/15 px-2 py-0.5 text-[11px] font-semibold text-destructive-text">
                     {alertCount}
                   </span>
                 ) : null}

@@ -102,7 +102,7 @@ export function MovementsPage() {
         <div className="min-w-0">
           <Link
             to={`/products/${movement.product.id}`}
-            className="block max-w-56 truncate font-medium text-foreground hover:text-primary"
+            className="block max-w-56 truncate font-medium text-foreground hover:text-primary-text"
           >
             {movement.product.name}
           </Link>
@@ -129,7 +129,7 @@ export function MovementsPage() {
             className={
               delta > 0
                 ? "font-medium text-success tabular-nums"
-                : "font-medium text-destructive tabular-nums"
+                : "font-medium text-destructive-text tabular-nums"
             }
             title={`Movement quantity: ${movement.quantity}`}
           >

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, ArrowRight, Bell } from "lucide-react";
+import { ArrowRight, Bell, CheckCircle2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { Button } from "@/components/ui/button";
@@ -81,7 +81,7 @@ export function NotificationsMenu() {
           ) : items.length === 0 ? (
             <div className="flex flex-col items-center gap-2 px-4 py-8 text-center">
               <div className="flex size-9 items-center justify-center rounded-lg bg-success/10 text-success">
-                <AlertTriangle className="size-4" />
+                <CheckCircle2 className="size-4" />
               </div>
               <p className="text-sm font-medium">No stock alerts</p>
               <p className="text-xs text-muted-foreground">

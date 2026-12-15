@@ -3,10 +3,10 @@ import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
 const TONES = {
-  default: "bg-primary/12 text-primary",
+  default: "bg-primary/12 text-primary-text",
   success: "bg-success/12 text-success",
   warning: "bg-warning/12 text-warning",
-  danger: "bg-destructive/12 text-destructive",
+  danger: "bg-destructive/12 text-destructive-text",
 } as const;
 
 interface KpiCardProps {

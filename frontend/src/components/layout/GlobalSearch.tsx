@@ -20,6 +20,10 @@ import {
 import { useDebounce } from "@/hooks/use-debounce";
 import { globalSearch } from "@/services/search";
 
+const IS_MAC =
+  typeof navigator !== "undefined" && /Mac|iPhone|iPad|iPod/.test(navigator.userAgent);
+const SHORTCUT_LABEL = IS_MAC ? "⌘K" : "Ctrl K";
+
 export function GlobalSearch() {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
@@ -72,7 +76,7 @@ export function GlobalSearch() {
           <span className="hidden text-sm font-normal sm:inline">Search…</span>
         </span>
         <kbd className="hidden rounded border border-border bg-muted px-1.5 py-0.5 font-sans text-[10px] font-medium text-muted-foreground sm:inline-flex">
-          ⌘K
+          {SHORTCUT_LABEL}
         </kbd>
       </Button>
 

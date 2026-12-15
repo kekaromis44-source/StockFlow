@@ -175,7 +175,7 @@ export function ProductDetailPage() {
             className={
               delta > 0
                 ? "font-medium text-success tabular-nums"
-                : "font-medium text-destructive tabular-nums"
+                : "font-medium text-destructive-text tabular-nums"
             }
           >
             {delta > 0 ? `+${delta}` : delta}
@@ -319,7 +319,7 @@ export function ProductDetailPage() {
                 {product.supplier ? (
                   <Link
                     to={`/suppliers/${product.supplier.id}`}
-                    className="text-primary hover:underline"
+                    className="text-primary-text hover:underline"
                   >
                     {product.supplier.company_name}
                   </Link>
@@ -366,7 +366,7 @@ export function ProductDetailPage() {
                 className={
                   margin >= 0
                     ? "font-medium text-success tabular-nums"
-                    : "font-medium text-destructive tabular-nums"
+                    : "font-medium text-destructive-text tabular-nums"
                 }
               >
                 {formatMoney(margin, currency)}

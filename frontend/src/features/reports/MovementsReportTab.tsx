@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useCallback, useState } from "react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
   ArrowLeftRight,
   Download,
@@ -40,6 +40,7 @@ import {
   movementTypeLabel,
   movementTypeTone,
 } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import { reportsApi } from "@/services/reports";
 import type { MovementType, StockMovement } from "@/types/api";
 
@@ -48,12 +49,14 @@ const PAGE_SIZE = 10;
 export function MovementsReportTab() {
   const { user } = useAuth();
   const timezone = user?.timezone;
+  const [page, setPage] = useState(1);
+  const resetPage = useCallback(() => setPage(1), []);
   const { value: q, input: searchInput, setInput: setSearchInput } = useSearchQuery(
     "movement_q",
+    resetPage,
   );
   const categoriesQuery = useCategoryOptions();
 
-  const [page, setPage] = useState(1);
   const [movementType, setMovementType] = useState<MovementType | "">("");
   const [categoryId, setCategoryId] = useState("");
   const [productId, setProductId] = useState("");
@@ -61,10 +64,6 @@ export function MovementsReportTab() {
   const [dateTo, setDateTo] = useState("");
   const [sortOrder, setSortOrder] = useState<"desc" | "asc">("desc");
   const [exporting, setExporting] = useState(false);
-
-  useEffect(() => {
-    setPage(1);
-  }, [q, movementType, categoryId, productId, dateFrom, dateTo, sortOrder]);
 
   const filters = {
     q: q || undefined,
@@ -84,6 +83,7 @@ export function MovementsReportTab() {
         page_size: PAGE_SIZE,
         ...filters,
       }),
+    placeholderData: keepPreviousData,
   });
 
   const clearFilters = () => {
@@ -94,6 +94,7 @@ export function MovementsReportTab() {
     setDateFrom("");
     setDateTo("");
     setSortOrder("desc");
+    setPage(1);
   };
 
   const handleExport = async () => {
@@ -135,7 +136,7 @@ export function MovementsReportTab() {
         <div className="min-w-0">
           <Link
             to={`/products/${movement.product.id}`}
-            className="block max-w-56 truncate font-medium text-foreground hover:text-primary"
+            className="block max-w-56 truncate font-medium text-foreground hover:text-primary-text"
           >
             {movement.product.name}
           </Link>
@@ -162,7 +163,7 @@ export function MovementsReportTab() {
             className={
               delta > 0
                 ? "font-medium text-success tabular-nums"
-                : "font-medium text-destructive tabular-nums"
+                : "font-medium text-destructive-text tabular-nums"
             }
           >
             {delta > 0 ? `+${delta}` : delta}
@@ -218,9 +219,10 @@ export function MovementsReportTab() {
           </div>
           <Select
             value={movementType || "all"}
-            onValueChange={(value) =>
-              setMovementType(value === "all" ? "" : (value as MovementType))
-            }
+            onValueChange={(value) => {
+              setMovementType(value === "all" ? "" : (value as MovementType));
+              setPage(1);
+            }}
           >
             <SelectTrigger className="w-[150px]" aria-label="Filter report by movement type">
               <SelectValue placeholder="Type" />
@@ -234,7 +236,10 @@ export function MovementsReportTab() {
           </Select>
           <Select
             value={categoryId || "all"}
-            onValueChange={(value) => setCategoryId(value === "all" ? "" : value)}
+            onValueChange={(value) => {
+              setCategoryId(value === "all" ? "" : value);
+              setPage(1);
+            }}
           >
             <SelectTrigger className="w-[160px]" aria-label="Filter report by category">
               <SelectValue placeholder="Category" />
@@ -248,16 +253,31 @@ export function MovementsReportTab() {
               ))}
             </SelectContent>
           </Select>
-          <ClearableProductPicker value={productId} onChange={setProductId} />
+          <ClearableProductPicker
+            value={productId}
+            onChange={(value) => {
+              setProductId(value);
+              setPage(1);
+            }}
+          />
           <DateRangeFields
             from={dateFrom}
             to={dateTo}
-            onFromChange={setDateFrom}
-            onToChange={setDateTo}
+            onFromChange={(value) => {
+              setDateFrom(value);
+              setPage(1);
+            }}
+            onToChange={(value) => {
+              setDateTo(value);
+              setPage(1);
+            }}
           />
           <Select
             value={sortOrder}
-            onValueChange={(value) => setSortOrder(value as "desc" | "asc")}
+            onValueChange={(value) => {
+              setSortOrder(value as "desc" | "asc");
+              setPage(1);
+            }}
           >
             <SelectTrigger className="w-[160px]" aria-label="Sort movement history report">
               <SelectValue placeholder="Sort" />
@@ -298,7 +318,13 @@ export function MovementsReportTab() {
         (() => {
           const { summary } = reportQuery.data;
           return (
-            <>
+            <div
+              className={cn(
+                "space-y-6 transition-opacity duration-150",
+                reportQuery.isFetching && "opacity-60",
+              )}
+              aria-busy={reportQuery.isFetching || undefined}
+            >
               <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 <KpiCard
                   title="Movements"
@@ -373,7 +399,7 @@ export function MovementsReportTab() {
                 pageSize={reportQuery.data.page_size}
                 onPageChange={setPage}
               />
-            </>
+            </div>
           );
         })()
       )}

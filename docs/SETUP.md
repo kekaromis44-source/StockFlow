@@ -71,7 +71,7 @@ Run migrations:
 .\.venv\Scripts\python.exe -m alembic check
 ```
 
-Tests run against `stockflow_test` (configured through `TEST_DATABASE_URL` in `.env`). The test session applies Alembic migrations and truncates tables before each test. Current suite: 54 tests, including a concurrent stock-out test and report totals/export checks.
+Tests run against `stockflow_test` (configured through `TEST_DATABASE_URL` in `.env`). The test session applies Alembic migrations and truncates tables before each test. Current suite: 56 tests, including a concurrent stock-out test, report totals/export checks, timezone bucketing, and cross-organization isolation.
 
 ## 3. Frontend
 
@@ -87,6 +87,26 @@ npm.cmd run dev               # http://localhost:5173
 Vite proxies `/api` to `http://127.0.0.1:8000` in development. `VITE_API_URL=/api/v1` is used by the frontend. The UI uses React 19, Tailwind CSS 4, shadcn-style Radix components, React Router 7, TanStack Query 5, React Hook Form + Zod, and Recharts. TypeScript is pinned to 5.9.3 because `typescript-eslint` 8.x does not yet support TypeScript 7.
 
 If port 5173 is already in use, start Vite on another port and add that exact origin to `CORS_ORIGINS` in `backend/.env` (for example `http://localhost:5180`). Login itself works through the Vite proxy, but refresh and logout enforce the Origin allow-list, so an unlisted origin cannot restore the session after a reload.
+
+### E2E smoke test
+
+`scripts/e2e_smoke.py` drives Chromium with Playwright through the real UI: sign in as Admin, create a product, receive stock, write off stock, verify stock and history, then (by default) write off the remainder and archive the product. It expects the backend and frontend to be running and a Python interpreter with Playwright + Chromium installed (the system Python on this machine qualifies; the backend venv does not include Playwright).
+
+```powershell
+# with backend on :8000 and frontend on :5173
+python scripts\e2e_smoke.py
+
+# other port/origin (also add the origin to backend CORS_ORIGINS)
+python scripts\e2e_smoke.py --base-url http://127.0.0.1:5180
+```
+
+Defaults: Admin `admin@stockflow.demo` / `AdminPass123!` (override with `--email`/`--password` or `E2E_ADMIN_EMAIL`/`E2E_ADMIN_PASSWORD`). Pass `--no-cleanup` to keep the product active, or `--headed` to watch the browser. Screenshots are written to `test-results/` (gitignored).
+
+`scripts/e2e_ui_checks.py` runs read-only UI regression checks: report search keeps focus during query reloads, `Include archived` toggles correctly, all report tabs fit a 320px viewport without horizontal overflow, and ProductPicker supports combobox/listbox roles with ArrowDown/Enter selection.
+
+```powershell
+python scripts\e2e_ui_checks.py --base-url http://127.0.0.1:5180
+```
 
 ## 4. Environment files
 

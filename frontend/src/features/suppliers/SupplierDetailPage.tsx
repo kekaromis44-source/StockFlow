@@ -129,7 +129,7 @@ export function SupplierDetailPage() {
         <div className="min-w-0">
           <Link
             to={`/products/${product.id}`}
-            className="font-medium text-foreground hover:text-primary"
+            className="font-medium text-foreground hover:text-primary-text"
           >
             {product.name}
           </Link>
@@ -179,7 +179,7 @@ export function SupplierDetailPage() {
         <div className="min-w-0">
           <Link
             to={`/products/${movement.product.id}`}
-            className="font-medium text-foreground hover:text-primary"
+            className="font-medium text-foreground hover:text-primary-text"
           >
             {movement.product.name}
           </Link>
@@ -275,7 +275,7 @@ export function SupplierDetailPage() {
             label="Email"
             value={
               supplier.email ? (
-                <a href={`mailto:${supplier.email}`} className="text-primary hover:underline">
+                <a href={`mailto:${supplier.email}`} className="text-primary-text hover:underline">
                   {supplier.email}
                 </a>
               ) : null

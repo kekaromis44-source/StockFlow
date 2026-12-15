@@ -48,7 +48,7 @@ export function UserMenu() {
         <DropdownMenuLabel className="space-y-1 py-2">
           <p className="truncate text-sm font-semibold text-foreground">{user.full_name}</p>
           <p className="truncate text-xs font-normal text-muted-foreground">{user.email}</p>
-          <p className="text-[11px] font-medium text-primary">{roleLabel(user.role)}</p>
+          <p className="text-[11px] font-medium text-primary-text">{roleLabel(user.role)}</p>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>

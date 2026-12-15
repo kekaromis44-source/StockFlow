@@ -340,7 +340,7 @@ export function ProductFormPage() {
               />
               {!categoriesQuery.isLoading && categories.length === 0 ? (
                 <p className="text-xs text-muted-foreground">
-                  <Link to="/categories" className="font-medium text-primary hover:underline">
+                  <Link to="/categories" className="font-medium text-primary-text hover:underline">
                     Create a category
                   </Link>{" "}
                   before adding products.

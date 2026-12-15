@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useCallback, useState } from "react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
   Banknote,
   Boxes,
@@ -30,7 +30,7 @@ import { Pagination } from "@/components/common/Pagination";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { Input, Label } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -38,6 +38,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import {
   Table,
   TableBody,
@@ -61,6 +62,7 @@ import {
   formatMoney,
   formatNumber,
 } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import { reportsApi, type InventoryReportSortField } from "@/services/reports";
 import type { ReportProductValue } from "@/types/api";
 
@@ -108,7 +110,7 @@ function ExtremeList({ title, items }: ExtremeListProps) {
               <div className="min-w-0">
                 <Link
                   to={`/products/${product.product_id}`}
-                  className="block truncate text-sm font-medium text-foreground hover:text-primary"
+                  className="block truncate text-sm font-medium text-foreground hover:text-primary-text"
                 >
                   {product.name}
                 </Link>
@@ -131,24 +133,24 @@ function ExtremeList({ title, items }: ExtremeListProps) {
 export function InventoryReportTab() {
   const { user } = useAuth();
   const currency = user?.currency ?? "USD";
+  const [page, setPage] = useState(1);
+  const resetPage = useCallback(() => setPage(1), []);
   const { value: q, input: searchInput, setInput: setSearchInput } = useSearchQuery(
     "inventory_q",
+    resetPage,
   );
   const categoriesQuery = useCategoryOptions();
 
-  const [page, setPage] = useState(1);
   const [categoryId, setCategoryId] = useState("");
   const [sort, setSort] = useState<SortValue>("cost_value:desc");
+  const [includeArchived, setIncludeArchived] = useState(false);
   const [exporting, setExporting] = useState(false);
-
-  useEffect(() => {
-    setPage(1);
-  }, [q, categoryId, sort]);
 
   const sortParams = splitSort(sort);
   const filters = {
     q: q || undefined,
     category_id: categoryId || undefined,
+    include_archived: includeArchived || undefined,
     ...sortParams,
   };
 
@@ -160,12 +162,15 @@ export function InventoryReportTab() {
         page_size: PAGE_SIZE,
         ...filters,
       }),
+    placeholderData: keepPreviousData,
   });
 
   const clearFilters = () => {
     setSearchInput("");
     setCategoryId("");
     setSort("cost_value:desc");
+    setIncludeArchived(false);
+    setPage(1);
   };
 
   const handleExport = async () => {
@@ -181,27 +186,28 @@ export function InventoryReportTab() {
     }
   };
 
-  if (reportQuery.isLoading) {
-    return <ReportSkeleton />;
-  }
-  if (reportQuery.isError || !reportQuery.data) {
-    return (
-      <ErrorState
-        title="Inventory report could not be loaded"
-        message={errorMessage(reportQuery.error)}
-        onRetry={() => void reportQuery.refetch()}
-      />
-    );
-  }
-
-  const { summary, by_category, most_stocked, lowest_stocked, items } = reportQuery.data;
-  const hasFilters = Boolean(q) || Boolean(categoryId) || sort !== "cost_value:desc";
+  const hasFilters =
+    Boolean(q) ||
+    Boolean(categoryId) ||
+    sort !== "cost_value:desc" ||
+    includeArchived;
+  const report = reportQuery.data;
+  const by_category = report?.by_category ?? [];
+  const most_stocked = report?.most_stocked ?? [];
+  const lowest_stocked = report?.lowest_stocked ?? [];
+  const items = report?.items ?? [];
   const chartData = by_category.map((category) => ({
     ...category,
     cost: Number(category.cost_value),
     retail: Number(category.retail_value),
   }));
-  const totalCost = Number(summary.total_cost_value);
+  const totalCost = Number(report?.summary.total_cost_value ?? 0);
+  const chartLabel = by_category
+    .map(
+      (category) =>
+        `${category.category_name}: ${formatMoney(category.cost_value, currency)} cost, ${formatMoney(category.retail_value, currency)} retail`,
+    )
+    .join("; ");
 
   const columns: DataTableColumn<ReportProductValue>[] = [
     {
@@ -211,7 +217,7 @@ export function InventoryReportTab() {
         <div className="min-w-0">
           <Link
             to={`/products/${product.product_id}`}
-            className="block max-w-56 truncate font-medium text-foreground hover:text-primary"
+            className="block max-w-56 truncate font-medium text-foreground hover:text-primary-text"
           >
             {product.name}
           </Link>
@@ -263,42 +269,142 @@ export function InventoryReportTab() {
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-        <KpiCard
-          title="Cost Value"
-          value={formatMoney(summary.total_cost_value, currency)}
-          hint="Stock at cost price"
-          icon={Wallet}
-        />
-        <KpiCard
-          title="Retail Value"
-          value={formatMoney(summary.total_retail_value, currency)}
-          hint="Stock at selling price"
-          icon={Banknote}
-          tone="success"
-        />
-        <KpiCard
-          title="Potential Margin"
-          value={formatMoney(summary.potential_margin, currency)}
-          hint="Retail minus cost"
-          icon={TrendingUp}
-        />
-        <KpiCard
-          title="Units on Hand"
-          value={formatNumber(summary.total_units)}
-          hint={`${formatNumber(summary.total_products)} active products`}
-          icon={Boxes}
-        />
-        <KpiCard
-          title="Categories"
-          value={formatNumber(summary.category_count)}
-          hint={`${summary.low_stock_items} low · ${summary.out_of_stock_items} out of stock`}
-          icon={Package}
-        />
+      <div className="flex flex-col gap-3 xl:flex-row xl:items-center">
+        <div className="relative w-full xl:max-w-xs">
+          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            value={searchInput}
+            onChange={(event) => setSearchInput(event.target.value)}
+            placeholder="Search product, SKU, barcode…"
+            className="pl-9"
+            aria-label="Search inventory report"
+          />
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Select
+            value={categoryId || "all"}
+            onValueChange={(value) => {
+              setCategoryId(value === "all" ? "" : value);
+              setPage(1);
+            }}
+          >
+            <SelectTrigger className="w-[170px]" aria-label="Filter inventory by category">
+              <SelectValue placeholder="Category" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All categories</SelectItem>
+              {(categoriesQuery.data?.items ?? []).map((category) => (
+                <SelectItem key={category.id} value={category.id}>
+                  {category.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select
+            value={sort}
+            onValueChange={(value) => {
+              setSort(value as SortValue);
+              setPage(1);
+            }}
+          >
+            <SelectTrigger className="w-[190px]" aria-label="Sort inventory report">
+              <SelectValue placeholder="Sort" />
+            </SelectTrigger>
+            <SelectContent>
+              {SORT_OPTIONS.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <div className="flex min-h-9 items-center gap-2">
+            <Switch
+              id="inventory-include-archived"
+              checked={includeArchived}
+              onCheckedChange={(checked) => {
+                setIncludeArchived(checked);
+                setPage(1);
+              }}
+            />
+            <Label
+              htmlFor="inventory-include-archived"
+              className="text-sm font-normal text-muted-foreground"
+            >
+              Include archived
+            </Label>
+          </div>
+          {hasFilters ? (
+            <Button type="button" variant="ghost" size="sm" onClick={clearFilters}>
+              Clear filters
+            </Button>
+          ) : null}
+        </div>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="xl:ml-auto"
+          onClick={() => void handleExport()}
+          disabled={exporting}
+        >
+          <Download />
+          {exporting ? "Exporting…" : "Export CSV"}
+        </Button>
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-3">
-        <Card className="xl:col-span-2">
+      {reportQuery.isLoading ? (
+        <ReportSkeleton />
+      ) : reportQuery.isError || !report ? (
+        <ErrorState
+          title="Inventory report could not be loaded"
+          message={errorMessage(reportQuery.error)}
+          onRetry={() => void reportQuery.refetch()}
+        />
+      ) : (
+        <div
+          className={cn(
+            "space-y-6 transition-opacity duration-150",
+            reportQuery.isFetching && "opacity-60",
+          )}
+          aria-busy={reportQuery.isFetching || undefined}
+        >
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+            <KpiCard
+              title="Cost Value"
+              value={formatMoney(report.summary.total_cost_value, currency)}
+              hint="Stock at cost price"
+              icon={Wallet}
+            />
+            <KpiCard
+              title="Retail Value"
+              value={formatMoney(report.summary.total_retail_value, currency)}
+              hint="Stock at selling price"
+              icon={Banknote}
+              tone="success"
+            />
+            <KpiCard
+              title="Potential Margin"
+              value={formatMoney(report.summary.potential_margin, currency)}
+              hint="Retail minus cost"
+              icon={TrendingUp}
+            />
+            <KpiCard
+              title="Units on Hand"
+              value={formatNumber(report.summary.total_units)}
+              hint={`${formatNumber(report.summary.total_products)} ${includeArchived ? "products" : "active products"}`}
+              icon={Boxes}
+            />
+            <KpiCard
+              title="Categories"
+              value={formatNumber(report.summary.category_count)}
+              hint={`${report.summary.low_stock_items} low · ${report.summary.out_of_stock_items} out of stock`}
+              icon={Package}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+        <Card className="min-w-0 xl:col-span-2">
           <CardHeader>
             <CardTitle>Inventory Value by Category</CardTitle>
             <CardDescription>
@@ -313,7 +419,11 @@ export function InventoryReportTab() {
                 description="Add products with stock to see value by category."
               />
             ) : (
-              <div className="h-[300px] w-full">
+              <div
+                className="h-[300px] w-full"
+                role="img"
+                aria-label={`Inventory value by category. ${chartLabel}`}
+              >
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart
                     data={chartData}
@@ -325,7 +435,6 @@ export function InventoryReportTab() {
                       tick={REPORT_AXIS_TICK}
                       axisLine={false}
                       tickLine={false}
-                      interval={0}
                     />
                     <YAxis
                       tickFormatter={(value) => formatCompactMoney(Number(value), currency)}
@@ -353,6 +462,7 @@ export function InventoryReportTab() {
                       fill="var(--chart-1)"
                       radius={[4, 4, 0, 0]}
                       maxBarSize={28}
+                      isAnimationActive={false}
                     />
                     <Bar
                       dataKey="retail"
@@ -360,6 +470,7 @@ export function InventoryReportTab() {
                       fill="var(--chart-2)"
                       radius={[4, 4, 0, 0]}
                       maxBarSize={28}
+                      isAnimationActive={false}
                     />
                   </BarChart>
                 </ResponsiveContainer>
@@ -412,7 +523,7 @@ export function InventoryReportTab() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="min-w-0">
           <CardHeader>
             <CardTitle>Stock Extremes</CardTitle>
             <CardDescription>Most and least stocked products on hand.</CardDescription>
@@ -426,65 +537,6 @@ export function InventoryReportTab() {
       </div>
 
       <div className="space-y-3">
-        <div className="flex flex-col gap-3 xl:flex-row xl:items-center">
-          <div className="relative w-full xl:max-w-xs">
-            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={searchInput}
-              onChange={(event) => setSearchInput(event.target.value)}
-              placeholder="Search product, SKU, barcode…"
-              className="pl-9"
-              aria-label="Search inventory report"
-            />
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Select
-              value={categoryId || "all"}
-              onValueChange={(value) => setCategoryId(value === "all" ? "" : value)}
-            >
-              <SelectTrigger className="w-[170px]" aria-label="Filter inventory by category">
-                <SelectValue placeholder="Category" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All categories</SelectItem>
-                {(categoriesQuery.data?.items ?? []).map((category) => (
-                  <SelectItem key={category.id} value={category.id}>
-                    {category.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Select value={sort} onValueChange={(value) => setSort(value as SortValue)}>
-              <SelectTrigger className="w-[190px]" aria-label="Sort inventory report">
-                <SelectValue placeholder="Sort" />
-              </SelectTrigger>
-              <SelectContent>
-                {SORT_OPTIONS.map((option) => (
-                  <SelectItem key={option.value} value={option.value}>
-                    {option.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {hasFilters ? (
-              <Button type="button" variant="ghost" size="sm" onClick={clearFilters}>
-                Clear filters
-              </Button>
-            ) : null}
-          </div>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="xl:ml-auto"
-            onClick={() => void handleExport()}
-            disabled={exporting}
-          >
-            <Download />
-            {exporting ? "Exporting…" : "Export CSV"}
-          </Button>
-        </div>
-
         <DataTable
           columns={columns}
           data={items}
@@ -510,13 +562,15 @@ export function InventoryReportTab() {
           }
         />
         <Pagination
-          page={reportQuery.data.page}
-          pages={reportQuery.data.pages}
-          total={reportQuery.data.total}
-          pageSize={reportQuery.data.page_size}
+          page={report.page}
+          pages={report.pages}
+          total={report.total}
+          pageSize={report.page_size}
           onPageChange={setPage}
         />
       </div>
+        </div>
+      )}
     </div>
   );
 }

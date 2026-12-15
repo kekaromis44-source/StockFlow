@@ -176,6 +176,15 @@ export function StockMovementSheet({
     }
   }
 
+  const quantityFieldError =
+    movementType === "adjustment"
+      ? undefined
+      : (errors.quantity?.message ?? previewError ?? undefined);
+  const newQuantityFieldError =
+    movementType === "adjustment"
+      ? (errors.new_quantity?.message ?? previewError ?? undefined)
+      : undefined;
+
   const changeType = (nextType: MovementType) => {
     setValue("movement_type", nextType, { shouldValidate: true });
     setValue("reason", REASON_PRESETS[nextType][0], { shouldValidate: true });
@@ -282,7 +291,7 @@ export function StockMovementSheet({
               <FormField
                 label="Quantity"
                 htmlFor="movement-quantity"
-                error={errors.quantity?.message}
+                error={quantityFieldError}
                 hint={
                   movementType === "out"
                     ? "Cannot exceed the current stock on hand."
@@ -295,7 +304,7 @@ export function StockMovementSheet({
                   inputMode="numeric"
                   autoComplete="off"
                   placeholder="0"
-                  aria-invalid={Boolean(errors.quantity)}
+                  aria-invalid={Boolean(quantityFieldError)}
                   {...register("quantity")}
                 />
               </FormField>
@@ -303,7 +312,7 @@ export function StockMovementSheet({
               <FormField
                 label="Counted quantity"
                 htmlFor="movement-new-quantity"
-                error={errors.new_quantity?.message}
+                error={newQuantityFieldError}
                 hint="The actual quantity on hand after counting. The difference is recorded as an adjustment."
                 required
               >
@@ -312,7 +321,7 @@ export function StockMovementSheet({
                   inputMode="numeric"
                   autoComplete="off"
                   placeholder="0"
-                  aria-invalid={Boolean(errors.new_quantity)}
+                  aria-invalid={Boolean(newQuantityFieldError)}
                   {...register("new_quantity")}
                 />
               </FormField>
@@ -332,16 +341,13 @@ export function StockMovementSheet({
                   <p
                     className={cn(
                       "text-xl font-semibold tabular-nums",
-                      previewError && "text-destructive",
+                      previewError && "text-destructive-text",
                     )}
                   >
                     {previewError ? "—" : (preview ?? "—")}
                   </p>
                 </div>
               </div>
-              {previewError ? (
-                <p className="mt-2 text-xs font-medium text-destructive">{previewError}</p>
-              ) : null}
               {product ? (
                 <p className="mt-3 truncate text-xs text-muted-foreground">
                   {product.name} · {product.sku} · {product.category.name}
@@ -387,7 +393,7 @@ export function StockMovementSheet({
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={mutation.isPending}>
+            <Button type="submit" disabled={mutation.isPending || Boolean(previewError)}>
               {mutation.isPending ? <Loader2 className="animate-spin" /> : null}
               {movementType === "in"
                 ? "Receive stock"

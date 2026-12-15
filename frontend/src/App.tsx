@@ -17,7 +17,7 @@ function AppContent() {
       <Suspense fallback={<LoadingScreen />}>
         <RouterProvider router={router} />
       </Suspense>
-      <Toaster theme={resolvedTheme} position="top-right" richColors closeButton />
+      <Toaster theme={resolvedTheme} position="bottom-right" richColors closeButton />
     </>
   );
 }

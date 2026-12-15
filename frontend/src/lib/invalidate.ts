@@ -11,9 +11,10 @@ const INVENTORY_ROOTS = [
   "suppliers",
   "supplier",
   "supplier-stock-ins",
+  "reports",
 ];
 
-const ADMIN_ROOTS = ["users", "invitations", "organization"];
+const ADMIN_ROOTS = ["users", "invitations", "organization", "reports"];
 
 export function invalidateInventory(queryClient: QueryClient): void {
   for (const root of INVENTORY_ROOTS) {

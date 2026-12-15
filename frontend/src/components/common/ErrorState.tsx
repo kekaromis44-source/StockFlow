@@ -14,11 +14,11 @@ export function ErrorState({
 }: ErrorStateProps) {
   return (
     <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-destructive/25 bg-destructive/5 px-6 py-12 text-center">
-      <div className="flex size-11 items-center justify-center rounded-xl bg-destructive/10 text-destructive">
+      <div className="flex size-11 items-center justify-center rounded-xl bg-destructive/10 text-destructive-text">
         <AlertTriangle className="size-5" />
       </div>
       <div className="space-y-1">
-        <h3 className="text-sm font-semibold text-foreground">{title}</h3>
+        <h2 className="text-sm font-semibold text-foreground">{title}</h2>
         <p className="mx-auto max-w-md text-sm text-muted-foreground">{message}</p>
       </div>
       {onRetry ? (

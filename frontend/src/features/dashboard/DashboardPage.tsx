@@ -101,6 +101,33 @@ export function DashboardPage() {
   const { kpis, charts, recent_transactions, low_stock_products, recently_added_products } =
     dashboardQuery.data;
   const manage = canManage(user?.role);
+  const movementTotals = charts.movement_overview.reduce(
+    (totals, point) => ({
+      stockIn: totals.stockIn + point.in_count,
+      stockOut: totals.stockOut + point.out_count,
+      adjustments: totals.adjustments + point.adjustment_count,
+    }),
+    { stockIn: 0, stockOut: 0, adjustments: 0 },
+  );
+  const hasMovementOverview =
+    movementTotals.stockIn + movementTotals.stockOut + movementTotals.adjustments > 0;
+  const flowTotals = charts.stock_in_vs_out.reduce(
+    (totals, point) => ({
+      stockIn: totals.stockIn + point.in_quantity,
+      stockOut: totals.stockOut + point.out_quantity,
+    }),
+    { stockIn: 0, stockOut: 0 },
+  );
+  const hasFlowActivity = flowTotals.stockIn + flowTotals.stockOut > 0;
+  const categoryMixLabel = charts.products_by_category
+    .map((entry) => `${entry.category_name}: ${entry.product_count}`)
+    .join(", ");
+  const categoryValueLabel = charts.inventory_value_by_category
+    .map(
+      (entry) =>
+        `${entry.category_name}: ${formatMoney(entry.stock_value, currency)}`,
+    )
+    .join(", ");
 
   return (
     <div className="space-y-6">
@@ -157,8 +184,8 @@ export function DashboardPage() {
         />
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-3">
-        <Card className="xl:col-span-2">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+        <Card className="min-w-0 xl:col-span-2">
           <CardHeader>
             <CardTitle>Stock Movement Overview</CardTitle>
             <CardDescription>
@@ -166,58 +193,75 @@ export function DashboardPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="h-[280px] w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={charts.movement_overview} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
-                  <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 3" />
-                  <XAxis
-                    dataKey="date"
-                    tickFormatter={formatShortDate}
-                    tick={AXIS_TICK}
-                    axisLine={false}
-                    tickLine={false}
-                    minTickGap={28}
-                  />
-                  <YAxis allowDecimals={false} tick={AXIS_TICK} axisLine={false} tickLine={false} />
-                  <Tooltip
-                    contentStyle={TOOLTIP_STYLE}
-                    labelFormatter={(label) => formatShortDate(String(label))}
-                  />
-                  <Legend wrapperStyle={{ fontSize: 12 }} iconType="circle" iconSize={8} />
-                  <Area
-                    type="monotone"
-                    dataKey="in_count"
-                    name="Stock In"
-                    stroke="var(--chart-2)"
-                    fill="var(--chart-2)"
-                    fillOpacity={0.14}
-                    strokeWidth={2}
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey="out_count"
-                    name="Stock Out"
-                    stroke="var(--chart-4)"
-                    fill="var(--chart-4)"
-                    fillOpacity={0.12}
-                    strokeWidth={2}
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey="adjustment_count"
-                    name="Adjustments"
-                    stroke="var(--chart-3)"
-                    fill="var(--chart-3)"
-                    fillOpacity={0.1}
-                    strokeWidth={2}
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
+            {!hasMovementOverview ? (
+              <EmptyState
+                icon={ArrowLeftRight}
+                title="No stock activity yet"
+                description="Stock-in, stock-out, and adjustment movements will appear here."
+              />
+            ) : (
+              <div
+                className="h-[280px] w-full"
+                role="img"
+                aria-label={`Stock movement overview over the last 30 days: ${movementTotals.stockIn} stock-in operations, ${movementTotals.stockOut} stock-out operations, ${movementTotals.adjustments} adjustments.`}
+              >
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={charts.movement_overview} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
+                    <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 3" />
+                    <XAxis
+                      dataKey="date"
+                      tickFormatter={formatShortDate}
+                      tick={AXIS_TICK}
+                      axisLine={false}
+                      tickLine={false}
+                      minTickGap={28}
+                    />
+                    <YAxis allowDecimals={false} tick={AXIS_TICK} axisLine={false} tickLine={false} />
+                    <Tooltip
+                      contentStyle={TOOLTIP_STYLE}
+                      labelFormatter={(label) => formatShortDate(String(label))}
+                    />
+                    <Legend wrapperStyle={{ fontSize: 12 }} iconType="circle" iconSize={8} />
+                    <Area
+                      type="monotone"
+                      dataKey="in_count"
+                      name="Stock In"
+                      stroke="var(--chart-2)"
+                      fill="var(--chart-2)"
+                      fillOpacity={0.14}
+                      strokeWidth={2}
+                      isAnimationActive={false}
+                    />
+                    <Area
+                      type="monotone"
+                      dataKey="out_count"
+                      name="Stock Out"
+                      stroke="var(--chart-4)"
+                      fill="var(--chart-4)"
+                      fillOpacity={0.12}
+                      strokeWidth={2}
+                      strokeDasharray="6 3"
+                      isAnimationActive={false}
+                    />
+                    <Area
+                      type="monotone"
+                      dataKey="adjustment_count"
+                      name="Adjustments"
+                      stroke="var(--chart-3)"
+                      fill="var(--chart-3)"
+                      fillOpacity={0.1}
+                      strokeWidth={2}
+                      strokeDasharray="2 3"
+                      isAnimationActive={false}
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            )}
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="min-w-0">
           <CardHeader>
             <CardTitle>Products by Category</CardTitle>
             <CardDescription>Active product mix across categories.</CardDescription>
@@ -230,7 +274,11 @@ export function DashboardPage() {
                 description="Create categories and products to see the distribution."
               />
             ) : (
-              <div className="h-[280px] w-full">
+              <div
+                className="h-[280px] w-full"
+                role="img"
+                aria-label={`Products by category: ${categoryMixLabel}.`}
+              >
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
                     <Pie
@@ -242,6 +290,7 @@ export function DashboardPage() {
                       paddingAngle={2}
                       stroke="var(--card)"
                       strokeWidth={2}
+                      isAnimationActive={false}
                     >
                       {charts.products_by_category.map((entry) => (
                         <Cell key={entry.category_id} fill={entry.color} />
@@ -260,41 +309,53 @@ export function DashboardPage() {
         </Card>
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-3">
-        <Card className="xl:col-span-2">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+        <Card className="min-w-0 xl:col-span-2">
           <CardHeader>
             <CardTitle>Stock In vs Stock Out</CardTitle>
             <CardDescription>Units received and written off per day.</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="h-[280px] w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={charts.stock_in_vs_out} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
-                  <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 3" />
-                  <XAxis
-                    dataKey="date"
-                    tickFormatter={formatShortDate}
-                    tick={AXIS_TICK}
-                    axisLine={false}
-                    tickLine={false}
-                    minTickGap={28}
-                  />
-                  <YAxis allowDecimals={false} tick={AXIS_TICK} axisLine={false} tickLine={false} />
-                  <Tooltip
-                    contentStyle={TOOLTIP_STYLE}
-                    labelFormatter={(label) => formatShortDate(String(label))}
-                    cursor={{ fill: "var(--muted)", opacity: 0.4 }}
-                  />
-                  <Legend wrapperStyle={{ fontSize: 12 }} iconType="circle" iconSize={8} />
-                  <Bar dataKey="in_quantity" name="Stock In" fill="var(--chart-2)" radius={[4, 4, 0, 0]} maxBarSize={14} />
-                  <Bar dataKey="out_quantity" name="Stock Out" fill="var(--chart-4)" radius={[4, 4, 0, 0]} maxBarSize={14} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
+            {!hasFlowActivity ? (
+              <EmptyState
+                icon={ArrowLeftRight}
+                title="No stock in or out yet"
+                description="Units received and written off will appear here."
+              />
+            ) : (
+              <div
+                className="h-[280px] w-full"
+                role="img"
+                aria-label={`Stock in versus stock out over the last 30 days: ${flowTotals.stockIn} units in, ${flowTotals.stockOut} units out.`}
+              >
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={charts.stock_in_vs_out} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
+                    <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 3" />
+                    <XAxis
+                      dataKey="date"
+                      tickFormatter={formatShortDate}
+                      tick={AXIS_TICK}
+                      axisLine={false}
+                      tickLine={false}
+                      minTickGap={28}
+                    />
+                    <YAxis allowDecimals={false} tick={AXIS_TICK} axisLine={false} tickLine={false} />
+                    <Tooltip
+                      contentStyle={TOOLTIP_STYLE}
+                      labelFormatter={(label) => formatShortDate(String(label))}
+                      cursor={{ fill: "var(--muted)", opacity: 0.4 }}
+                    />
+                    <Legend wrapperStyle={{ fontSize: 12 }} iconType="circle" iconSize={8} />
+                    <Bar dataKey="in_quantity" name="Stock In" fill="var(--chart-2)" radius={[4, 4, 0, 0]} maxBarSize={14} isAnimationActive={false} />
+                    <Bar dataKey="out_quantity" name="Stock Out" fill="var(--chart-4)" radius={[4, 4, 0, 0]} maxBarSize={14} isAnimationActive={false} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            )}
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="min-w-0">
           <CardHeader>
             <CardTitle>Inventory Value</CardTitle>
             <CardDescription>Stock value at cost, grouped by category.</CardDescription>
@@ -307,7 +368,11 @@ export function DashboardPage() {
                 description="Add products with stock to see value by category."
               />
             ) : (
-              <div className="h-[280px] w-full">
+              <div
+                className="h-[280px] w-full"
+                role="img"
+                aria-label={`Inventory value by category: ${categoryValueLabel}.`}
+              >
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart
                     data={charts.inventory_value_by_category}
@@ -335,7 +400,7 @@ export function DashboardPage() {
                       cursor={{ fill: "var(--muted)", opacity: 0.4 }}
                       formatter={(value) => [formatMoney(Number(value), currency), "Stock value"]}
                     />
-                    <Bar dataKey="stock_value" name="Stock value" radius={[0, 4, 4, 0]} barSize={18}>
+                    <Bar dataKey="stock_value" name="Stock value" radius={[0, 4, 4, 0]} barSize={18} isAnimationActive={false}>
                       {charts.inventory_value_by_category.map((entry) => (
                         <Cell key={entry.category_id} fill={entry.color} />
                       ))}
@@ -388,7 +453,7 @@ export function DashboardPage() {
                       <div className="min-w-0">
                         <Link
                           to={`/products/${movement.product.id}`}
-                          className="block truncate text-sm font-medium text-foreground hover:text-primary"
+                          className="block truncate text-sm font-medium text-foreground hover:text-primary-text"
                         >
                           {movement.product.name}
                         </Link>
@@ -442,7 +507,7 @@ export function DashboardPage() {
                   className="w-full justify-start"
                   onClick={() => openMovement("out")}
                 >
-                  <TrendingDown className="text-destructive" />
+                  <TrendingDown className="text-destructive-text" />
                   Write off stock
                 </Button>
               </>
@@ -499,7 +564,7 @@ export function DashboardPage() {
                     <div className="min-w-0">
                       <Link
                         to={`/products/${product.id}`}
-                        className="block truncate text-sm font-medium hover:text-primary"
+                        className="block truncate text-sm font-medium hover:text-primary-text"
                       >
                         {product.name}
                       </Link>
@@ -557,7 +622,7 @@ export function DashboardPage() {
                     <div className="min-w-0">
                       <Link
                         to={`/products/${product.id}`}
-                        className="block truncate text-sm font-medium hover:text-primary"
+                        className="block truncate text-sm font-medium hover:text-primary-text"
                       >
                         {product.name}
                       </Link>

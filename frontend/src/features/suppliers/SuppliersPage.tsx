@@ -105,7 +105,7 @@ export function SuppliersPage() {
         <div className="min-w-0">
           <Link
             to={`/suppliers/${supplier.id}`}
-            className="font-medium text-foreground hover:text-primary"
+            className="font-medium text-foreground hover:text-primary-text"
           >
             {supplier.company_name}
           </Link>

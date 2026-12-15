@@ -25,14 +25,14 @@ export function Topbar({ onMenuClick }: TopbarProps) {
         <Menu />
       </Button>
 
-      <div className="flex items-center gap-2 md:hidden">
+      <div className="flex min-w-0 items-center gap-2 md:hidden">
         <Brand compact />
-        <span className="text-sm font-semibold">StockFlow</span>
+        <span className="hidden text-sm font-semibold sm:inline">StockFlow</span>
       </div>
 
       <Breadcrumbs />
 
-      <div className="ml-auto flex items-center gap-0.5 sm:gap-1.5">
+      <div className="ml-auto flex shrink-0 items-center gap-0.5 sm:gap-1.5">
         <GlobalSearch />
         <ThemeToggle />
         <NotificationsMenu />

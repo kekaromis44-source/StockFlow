@@ -151,7 +151,7 @@ export function CsvImportDialog({ open, onOpenChange, onImported }: CsvImportDia
 
             {preview.errors.length > 0 ? (
               <div className="space-y-2">
-                <div className="flex items-center gap-2 text-sm font-medium text-destructive">
+                <div className="flex items-center gap-2 text-sm font-medium text-destructive-text">
                   <AlertTriangle className="size-4" />
                   Fix these issues in your CSV and validate again
                 </div>
@@ -162,7 +162,7 @@ export function CsvImportDialog({ open, onOpenChange, onImported }: CsvImportDia
                         <span className="w-14 shrink-0 text-xs font-medium text-muted-foreground">
                           Row {rowError.row}
                         </span>
-                        <span className="w-28 shrink-0 text-xs font-medium text-destructive">
+                        <span className="w-28 shrink-0 text-xs font-medium text-destructive-text">
                           {rowError.field}
                         </span>
                         <span className="min-w-0 text-muted-foreground">{rowError.message}</span>
@@ -247,7 +247,7 @@ export function CsvImportDialog({ open, onOpenChange, onImported }: CsvImportDia
           <div className="space-y-5">
             <div className="rounded-xl border border-border bg-muted/30 p-4">
               <div className="flex items-start gap-3">
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/12 text-primary">
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/12 text-primary-text">
                   <FileSpreadsheet className="size-4" />
                 </div>
                 <div className="space-y-1 text-sm">
@@ -342,7 +342,7 @@ function SummaryTile({
           tone === "success"
             ? "text-2xl font-semibold text-success tabular-nums"
             : tone === "danger"
-              ? "text-2xl font-semibold text-destructive tabular-nums"
+              ? "text-2xl font-semibold text-destructive-text tabular-nums"
               : "text-2xl font-semibold tabular-nums"
         }
       >
@@ -354,7 +354,7 @@ function SummaryTile({
 
 function ErrorBox({ message }: { message: string }) {
   return (
-    <div className="flex items-start gap-2 rounded-lg border border-destructive/25 bg-destructive/5 px-3 py-2.5 text-sm text-destructive">
+    <div className="flex items-start gap-2 rounded-lg border border-destructive/25 bg-destructive/5 px-3 py-2.5 text-sm text-destructive-text">
       <AlertTriangle className="mt-0.5 size-4 shrink-0" />
       <span>{message}</span>
     </div>

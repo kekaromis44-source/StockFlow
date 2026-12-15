@@ -38,7 +38,13 @@ export function DataTable<T>({
   rowClassName,
 }: DataTableProps<T>) {
   return (
-    <div className="overflow-hidden rounded-xl border border-border bg-card">
+    <div
+      className="overflow-hidden rounded-xl border border-border bg-card"
+      aria-busy={loading || undefined}
+    >
+      <div role="status" aria-live="polite" className="sr-only">
+        {loading ? "Loading data…" : ""}
+      </div>
       <Table>
         <TableHeader>
           <TableRow className="hover:bg-transparent">

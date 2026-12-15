@@ -62,14 +62,14 @@ export function DateRangeFields({
   onToChange,
 }: DateRangeFieldsProps) {
   return (
-    <div className="flex items-center gap-2">
+    <div className="grid w-full grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:flex sm:w-auto">
       <Input
         type="date"
         value={from}
         max={to || undefined}
         onChange={(event) => onFromChange(event.target.value)}
         aria-label="From date"
-        className="w-[150px]"
+        className="w-full min-w-0 sm:w-[150px]"
       />
       <span className="text-xs text-muted-foreground">to</span>
       <Input
@@ -78,7 +78,7 @@ export function DateRangeFields({
         min={from || undefined}
         onChange={(event) => onToChange(event.target.value)}
         aria-label="To date"
-        className="w-[150px]"
+        className="w-full min-w-0 sm:w-[150px]"
       />
     </div>
   );
@@ -96,7 +96,8 @@ export function CategoryDot({ color }: { color: string }) {
 
 export function ReportSkeleton() {
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" role="status" aria-label="Loading report">
+      <span className="sr-only">Loading report…</span>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         {Array.from({ length: 5 }).map((_, index) => (
           <Skeleton key={index} className="h-[104px] rounded-xl" />

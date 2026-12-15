@@ -25,11 +25,18 @@ export function FormField({
     <div className={cn("space-y-2", className)}>
       <Label htmlFor={htmlFor}>
         {label}
-        {required ? <span className="text-destructive">*</span> : null}
+        {required ? (
+          <>
+            <span aria-hidden="true" className="text-destructive-text">
+              *
+            </span>
+            <span className="sr-only"> (required)</span>
+          </>
+        ) : null}
       </Label>
       {children}
       {error ? (
-        <p className="text-xs font-medium text-destructive" role="alert">
+        <p className="text-xs font-medium text-destructive-text" role="alert">
           {error}
         </p>
       ) : hint ? (

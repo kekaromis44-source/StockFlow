@@ -348,7 +348,7 @@ function OrganizationSection() {
     <Card className="max-w-2xl">
       <CardHeader>
         <div className="flex items-center gap-2">
-          <Building2 className="size-4 text-primary" />
+          <Building2 className="size-4 text-primary-text" />
           <CardTitle>Organization profile</CardTitle>
         </div>
         <CardDescription>
@@ -648,7 +648,7 @@ function TeamSection() {
       <Card>
         <CardHeader>
           <div className="flex items-center gap-2">
-            <ShieldCheck className="size-4 text-primary" />
+            <ShieldCheck className="size-4 text-primary-text" />
             <CardTitle>Team members</CardTitle>
           </div>
           <CardDescription>
@@ -702,7 +702,7 @@ function TeamSection() {
         <Card className="xl:col-span-2">
           <CardHeader>
             <div className="flex items-center gap-2">
-              <UserPlus className="size-4 text-primary" />
+              <UserPlus className="size-4 text-primary-text" />
               <CardTitle>Invite a teammate</CardTitle>
             </div>
             <CardDescription>
@@ -862,7 +862,7 @@ function AppearanceSection() {
                 <div className="flex size-9 items-center justify-center rounded-lg bg-muted text-foreground">
                   <Icon className="size-4" />
                 </div>
-                {active ? <Check className="size-4 text-primary" /> : null}
+                {active ? <Check className="size-4 text-primary-text" /> : null}
               </div>
               <div>
                 <p className="text-sm font-medium text-foreground">{option.label}</p>

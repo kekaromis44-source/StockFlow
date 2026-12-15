@@ -120,7 +120,7 @@ export function AlertsPage() {
         <div className="min-w-0">
           <Link
             to={`/products/${product.id}`}
-            className="block max-w-56 truncate font-medium text-foreground hover:text-primary"
+            className="block max-w-56 truncate font-medium text-foreground hover:text-primary-text"
           >
             {product.name}
           </Link>
