@@ -2,7 +2,7 @@
 
 StockFlow is a commercial-style inventory management system for small shops, online stores, and local businesses. It combines a React SPA with a FastAPI REST backend and PostgreSQL.
 
-**Status:** Phase 1 complete — architecture, documentation, environment, and project foundation are verified. Feature implementation begins in Phase 2.
+**Status:** Phase 2 complete — backend foundation, auth, RBAC, invitations, organization isolation, and initial schema are implemented and tested. Inventory modules begin in Phase 3.
 
 ## Stack
 
@@ -39,13 +39,25 @@ docs/             Architecture, database, decisions, plan
 - [Implementation plan](docs/PLAN.md)
 - [Architecture decisions](docs/DECISIONS.md)
 - [Phase 1 report](docs/PHASE1_REPORT.md)
+- [Phase 2 report](docs/PHASE2_REPORT.md)
 
 ## Verified local environment
 
 - Python 3.13.17, PostgreSQL 17.12, Node.js 24.22.1, npm 11.19.1
 - Local databases `stockflow` and `stockflow_test` are created and reachable through SQLAlchemy.
-- Backend dependencies are installed in `backend/.venv`; `ruff` and `mypy` pass.
+- Backend dependencies are installed in `backend/.venv`; `ruff`, `mypy`, and 35 backend tests pass (95% coverage).
+- Alembic initial schema is applied; `alembic check` reports no drift.
 - Frontend production build passes with Vite 8 and React 19.
+
+## Backend API (Phase 2)
+
+Base path: `/api/v1`. Swagger UI: `http://localhost:8000/docs`.
+
+- `auth`: setup-status, setup, login, refresh, logout, me, change-password, accept-invitation
+- `users`: list and update users (Admin)
+- `invitations`: create, list, revoke invitation links (Admin)
+- `organization`: read profile, update name/currency/timezone (Admin)
+- `health`: `/health`, `/health/ready`
 
 See [docs/SETUP.md](docs/SETUP.md) for commands.
 

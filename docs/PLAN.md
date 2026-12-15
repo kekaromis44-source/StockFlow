@@ -20,7 +20,9 @@ Verification:
 - `npm.cmd run build`
 - file structure and documentation review
 
-## Phase 2 — Backend foundation
+## Phase 2 — Backend foundation (completed)
+
+Result: documented in [PHASE2_REPORT.md](PHASE2_REPORT.md). 35 tests pass, coverage 95%, `ruff` and `mypy` clean, `alembic check` reports no drift, and uvicorn serves health/ready/OpenAPI.
 
 Deliverables:
 - FastAPI application factory, settings, logging, error handlers, request IDs.

@@ -55,11 +55,23 @@ Run quality checks:
 
 Phase 1 includes one smoke test that verifies the test database connection. The full test suite starts in Phase 2.
 
-Future dev server (Phase 2+):
+Run the API dev server:
 
 ```powershell
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
 ```
+
+Open Swagger UI at `http://localhost:8000/docs`. Health probes: `/health` and `/health/ready`.
+
+Run migrations:
+
+```powershell
+.\.venv\Scripts\python.exe -m alembic upgrade head
+.\.venv\Scripts\python.exe -m alembic current
+.\.venv\Scripts\python.exe -m alembic check
+```
+
+Tests run against `stockflow_test` (configured through `TEST_DATABASE_URL` in `.env`). The test session applies Alembic migrations and truncates tables before each test.
 
 ## 3. Frontend
 

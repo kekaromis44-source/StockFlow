@@ -84,6 +84,7 @@ Partial unique index: one pending invitation per `(organization_id, lower(email)
 | replaced_by_id | UUID | self-FK, set null |
 | user_agent | varchar(255) | nullable |
 | ip_address | varchar(45) | nullable |
+| last_used_at | timestamptz | nullable; updated on refresh |
 | created_at | timestamptz | not null |
 
 ### categories
