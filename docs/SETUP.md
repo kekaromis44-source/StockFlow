@@ -1,0 +1,92 @@
+# Local Development Setup (Windows)
+
+## Verified versions
+
+| Component | Version |
+|---|---|
+| Python | 3.13.17 (`py -3.13`) |
+| PostgreSQL | 17.12, service `postgresql-x64-17`, port 5432 |
+| Node.js | 24.22.1 |
+| npm | 11.19.1 (use `npm.cmd`; `npm.ps1` is blocked by Execution Policy) |
+
+PostgreSQL binaries are installed at `C:\Program Files\PostgreSQL\17\bin`. If `psql` is not on `PATH`, call it with the full path.
+
+## 1. Local database
+
+The local PostgreSQL service is set to start automatically. Databases and role:
+
+- role `stockflow` (login, no superuser/createdb/createrole)
+- database `stockflow` owned by `stockflow`
+- database `stockflow_test` owned by `stockflow`
+- extension `pg_trgm` is available for search indexes
+
+To recreate the role/databases on a fresh machine, run as the `postgres` superuser:
+
+```powershell
+$env:PGPASSWORD = "<postgres-superuser-password>"
+$psql = "C:\Program Files\PostgreSQL\17\bin\psql.exe"
+
+& $psql -h localhost -p 5432 -U postgres -d postgres -c "CREATE ROLE stockflow LOGIN PASSWORD '<app-password>' NOSUPERUSER NOCREATEDB NOCREATEROLE;"
+& $psql -h localhost -p 5432 -U postgres -d postgres -c "CREATE DATABASE stockflow OWNER stockflow;"
+& $psql -h localhost -p 5432 -U postgres -d postgres -c "CREATE DATABASE stockflow_test OWNER stockflow;"
+```
+
+Secrets are never committed:
+
+- `backend/.env` contains the local app database password and JWT secret. It is gitignored.
+- The generated local `postgres` superuser password is stored outside the repository at `C:\Users\User\AppData\Local\Temp\opencode\stockflow_pg_super.txt`. Move it to a password manager before temp cleanup.
+
+## 2. Backend
+
+```powershell
+cd backend
+py -3.13 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e ".[dev]"
+Copy-Item .env.example .env   # only if backend/.env does not exist
+```
+
+Run quality checks:
+
+```powershell
+.\.venv\Scripts\python.exe -m ruff check .
+.\.venv\Scripts\python.exe -m mypy app
+.\.venv\Scripts\python.exe -m pytest
+```
+
+Phase 1 has no tests yet; pytest will collect zero tests until Phase 2.
+
+Future dev server (Phase 2+):
+
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
+```
+
+## 3. Frontend
+
+```powershell
+cd frontend
+npm.cmd install
+Copy-Item .env.example .env   # only if frontend/.env does not exist
+npm.cmd run typecheck
+npm.cmd run build
+npm.cmd run dev               # http://localhost:5173
+```
+
+Vite proxies `/api` to `http://localhost:8000` in development. `VITE_API_URL=/api/v1` is used by the frontend.
+
+## 4. Environment files
+
+| File | Purpose | Committed |
+|---|---|---|
+| `.env.example` | Docker Compose / deployment template | yes |
+| `backend/.env.example` | local backend template | yes |
+| `frontend/.env.example` | local frontend template | yes |
+| `backend/.env` | local secrets and DB URLs | no |
+| `frontend/.env` | local frontend API URL | no |
+
+## 5. Known local notes
+
+- Docker is not installed on this machine; Phase 7 deployment configs will be prepared and verified as far as possible. Installing Docker Desktop additionally requires WSL2 and likely a reboot.
+- `npm.cmd` is used because PowerShell blocks `npm.ps1`.
+- The free space on drive C is limited; caches were cleaned and the PostgreSQL installer was removed after installation. pgAdmin and Stack Builder were intentionally not installed.
+- PostgreSQL `pg_trgm` is available for optional search indexes.
