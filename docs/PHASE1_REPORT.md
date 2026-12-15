@@ -40,6 +40,14 @@ Date: 2026-12-15
 - The local `postgres` superuser password is outside the repository in the temp directory and should be moved to a password manager.
 - `.env.example` files contain placeholders only.
 
+## Relocation
+
+On user request the repository was moved from `C:\Users\User\Downloads\StockFlow — Inventory Management System` to `D:\StockFlow`. The old copy was removed. After relocation:
+
+- backend editable install was refreshed for the new path;
+- `pytest` (1 passed), `ruff`, `mypy`, and frontend production build passed again;
+- C: free space increased, D: has ~811 GB free.
+
 ## Result
 
 Phase 1 is complete. Ready to begin Phase 2: FastAPI foundation, SQLAlchemy models, Alembic initial migration, auth, RBAC, and organization isolation.
