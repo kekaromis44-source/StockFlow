@@ -1,7 +1,7 @@
 """SQLAlchemy models. Importing this module registers every model with Base.metadata."""
 
 from app.models.category import Category
-from app.models.enums import MovementType, Role
+from app.models.enums import MovementType, ProductStatus, Role
 from app.models.invitation import Invitation
 from app.models.membership import Membership
 from app.models.organization import Organization
@@ -18,6 +18,7 @@ __all__ = [
     "MovementType",
     "Organization",
     "Product",
+    "ProductStatus",
     "RefreshSession",
     "Role",
     "StockMovement",

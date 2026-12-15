@@ -71,7 +71,7 @@ Run migrations:
 .\.venv\Scripts\python.exe -m alembic check
 ```
 
-Tests run against `stockflow_test` (configured through `TEST_DATABASE_URL` in `.env`). The test session applies Alembic migrations and truncates tables before each test.
+Tests run against `stockflow_test` (configured through `TEST_DATABASE_URL` in `.env`). The test session applies Alembic migrations and truncates tables before each test. Current suite: 50 tests, including a concurrent stock-out test.
 
 ## 3. Frontend
 

@@ -15,6 +15,12 @@ class MovementType(StrEnum):
     ADJUSTMENT = "adjustment"
 
 
+class ProductStatus(StrEnum):
+    IN_STOCK = "in_stock"
+    LOW_STOCK = "low_stock"
+    OUT_OF_STOCK = "out_of_stock"
+
+
 ROLE_VALUES: tuple[str, ...] = tuple(role.value for role in Role)
 MOVEMENT_TYPE_VALUES: tuple[str, ...] = tuple(movement.value for movement in MovementType)
 

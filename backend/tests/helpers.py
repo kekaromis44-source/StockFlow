@@ -107,6 +107,82 @@ def create_org_with_admin(
     return organization_id, user_id
 
 
+def create_category(
+    client: TestClient,
+    token: str,
+    name: str = "Electronics",
+    color: str = "#8B5CF6",
+) -> dict[str, Any]:
+    response = client.post(
+        "/api/v1/categories",
+        headers=auth_headers(token),
+        json={"name": name, "color": color},
+    )
+    assert response.status_code == 201, response.text
+    data: dict[str, Any] = response.json()
+    return data
+
+
+def create_supplier(
+    client: TestClient,
+    token: str,
+    company_name: str = "Acme Supply",
+    **fields: Any,
+) -> dict[str, Any]:
+    response = client.post(
+        "/api/v1/suppliers",
+        headers=auth_headers(token),
+        json={"company_name": company_name, **fields},
+    )
+    assert response.status_code == 201, response.text
+    data: dict[str, Any] = response.json()
+    return data
+
+
+def create_product(
+    client: TestClient,
+    token: str,
+    category_id: str,
+    *,
+    sku: str = "SKU-001",
+    name: str = "Widget",
+    initial_quantity: int = 0,
+    min_stock: int = 0,
+    cost_price: str = "10.00",
+    selling_price: str = "15.00",
+    supplier_id: str | None = None,
+    barcode: str | None = None,
+    description: str | None = None,
+) -> dict[str, Any]:
+    response = client.post(
+        "/api/v1/products",
+        headers=auth_headers(token),
+        json={
+            "name": name,
+            "sku": sku,
+            "barcode": barcode,
+            "description": description,
+            "category_id": category_id,
+            "supplier_id": supplier_id,
+            "initial_quantity": initial_quantity,
+            "min_stock": min_stock,
+            "cost_price": cost_price,
+            "selling_price": selling_price,
+        },
+    )
+    assert response.status_code == 201, response.text
+    data: dict[str, Any] = response.json()
+    return data
+
+
+def post_movement(client: TestClient, token: str, **payload: Any):
+    return client.post(
+        "/api/v1/stock-movements",
+        headers=auth_headers(token),
+        json=payload,
+    )
+
+
 def get_user_id(email: str) -> UUID:
     with get_session_factory()() as session:
         user_id = session.scalar(select(User.id).where(User.email == email.lower()))

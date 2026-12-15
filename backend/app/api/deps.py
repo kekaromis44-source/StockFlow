@@ -89,5 +89,6 @@ def require_roles(*allowed: Role) -> Callable[..., AuthContext]:
 
 CurrentContext = Annotated[AuthContext, Depends(get_auth_context)]
 AdminContext = Annotated[AuthContext, Depends(require_roles(Role.ADMIN))]
+ManagerContext = Annotated[AuthContext, Depends(require_roles(Role.ADMIN, Role.MANAGER))]
 DbSession = Annotated[Session, Depends(get_db)]
 PageParamsDep = Annotated[PageParams, Depends(page_params)]

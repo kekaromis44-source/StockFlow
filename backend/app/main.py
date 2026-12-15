@@ -29,6 +29,21 @@ def create_app() -> FastAPI:
             {"name": "users", "description": "Organization user administration (Admin only)."},
             {"name": "invitations", "description": "Invitation-based onboarding (Admin only)."},
             {"name": "organization", "description": "Organization profile and settings."},
+            {"name": "categories", "description": "Product categories with stock statistics."},
+            {
+                "name": "suppliers",
+                "description": "Suppliers, their products, and stock-in history.",
+            },
+            {
+                "name": "products",
+                "description": "Products, filters, archive lifecycle, and CSV import/export.",
+            },
+            {
+                "name": "stock-movements",
+                "description": "Immutable stock-in, stock-out, and adjustment history.",
+            },
+            {"name": "alerts", "description": "Low-stock and out-of-stock products."},
+            {"name": "dashboard", "description": "KPIs, charts, and recent inventory activity."},
             {"name": "health", "description": "Liveness and readiness probes."},
         ],
     )

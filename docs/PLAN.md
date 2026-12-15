@@ -38,7 +38,9 @@ Verification:
 - `ruff check`, `mypy app`, `pytest`
 - OpenAPI schema and Swagger auth check
 
-## Phase 3 — Core inventory backend
+## Phase 3 — Core inventory backend (completed)
+
+Result: documented in [PHASE3_REPORT.md](PHASE3_REPORT.md). 50 tests pass (95% coverage), including concurrent stock-out without oversell; ruff, mypy, Alembic check, live OpenAPI, and frontend build are clean.
 
 Deliverables:
 - Categories, suppliers, products with filtering, sorting, pagination.
