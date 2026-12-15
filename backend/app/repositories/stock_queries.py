@@ -46,7 +46,10 @@ class MovementTotals:
 
 
 def _conditions(filters: MovementFilters) -> list:
-    conditions = [StockMovement.organization_id == filters.organization_id]
+    conditions = [
+        StockMovement.organization_id == filters.organization_id,
+        Product.organization_id == filters.organization_id,
+    ]
 
     if filters.product_id is not None:
         conditions.append(StockMovement.product_id == filters.product_id)

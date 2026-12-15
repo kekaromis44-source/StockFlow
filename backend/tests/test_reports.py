@@ -3,8 +3,9 @@ from __future__ import annotations
 import csv
 import io
 from datetime import UTC, date, datetime, timedelta
+from uuid import UUID
 
-from app.models import Role
+from app.models import Role, StockMovement
 
 from tests.helpers import (
     VIEWER_PASSWORD,
@@ -433,13 +434,20 @@ def test_stock_flow_report_totals_filters_and_csv(client, new_client):
 
     assert client.get("/api/v1/reports/stock-flow").status_code == 401
     viewer_token = _viewer_token(client, new_client, organization_id)
+    viewer_headers = auth_headers(viewer_token)
     assert (
         client.get(
             "/api/v1/reports/stock-flow",
-            headers=auth_headers(viewer_token),
+            headers=viewer_headers,
         ).status_code
         == 200
     )
+    viewer_export = client.get(
+        f"/api/v1/reports/stock-flow/export?{today_query}",
+        headers=viewer_headers,
+    )
+    assert viewer_export.status_code == 200
+    assert viewer_export.headers["content-type"].startswith("text/csv")
 
 
 def test_movements_report_summary_filters_and_csv(client, new_client):
@@ -607,13 +615,20 @@ def test_movements_report_summary_filters_and_csv(client, new_client):
 
     assert client.get("/api/v1/reports/movements").status_code == 401
     viewer_token = _viewer_token(client, new_client, organization_id)
+    viewer_headers = auth_headers(viewer_token)
     assert (
         client.get(
             "/api/v1/reports/movements",
-            headers=auth_headers(viewer_token),
+            headers=viewer_headers,
         ).status_code
         == 200
     )
+    viewer_export = client.get(
+        "/api/v1/reports/movements/export",
+        headers=viewer_headers,
+    )
+    assert viewer_export.status_code == 200
+    assert viewer_export.headers["content-type"].startswith("text/csv")
 
 
 def test_reports_are_isolated_by_organization(client, new_client):
@@ -621,7 +636,7 @@ def test_reports_are_isolated_by_organization(client, new_client):
     first_token = first_admin["access_token"]
     first_headers = auth_headers(first_token)
     first_category = create_category(client, first_token, "First Category")
-    create_product(
+    first_product = create_product(
         client,
         first_token,
         first_category["id"],
@@ -636,7 +651,7 @@ def test_reports_are_isolated_by_organization(client, new_client):
     second_token = login(second_client, "second@example.com", "AdminPass123!")["access_token"]
     second_headers = auth_headers(second_token)
     second_category = create_category(second_client, second_token, "Second Category")
-    create_product(
+    second_product = create_product(
         second_client,
         second_token,
         second_category["id"],
@@ -676,3 +691,332 @@ def test_reports_are_isolated_by_organization(client, new_client):
     first_export = client.get("/api/v1/reports/inventory/export", headers=first_headers)
     assert "FIRST-1" in first_export.text
     assert "SECOND-1" not in first_export.text
+    second_export = second_client.get(
+        "/api/v1/reports/inventory/export",
+        headers=second_headers,
+    )
+    assert "SECOND-1" in second_export.text
+    assert "FIRST-1" not in second_export.text
+
+    first_flow = client.get("/api/v1/reports/stock-flow", headers=first_headers).json()
+    assert first_flow["summary"]["total_in_quantity"] == 8
+    assert first_flow["summary"]["total_movements"] == 1
+    assert [
+        (row["category_name"], row["stock_in"], row["net"])
+        for row in first_flow["by_category"]
+    ] == [("First Category", 8, 8)]
+    second_flow = second_client.get(
+        "/api/v1/reports/stock-flow",
+        headers=second_headers,
+    ).json()
+    assert second_flow["summary"]["total_in_quantity"] == 3
+    assert second_flow["summary"]["total_movements"] == 1
+    assert [
+        (row["category_name"], row["stock_in"], row["net"])
+        for row in second_flow["by_category"]
+    ] == [("Second Category", 3, 3)]
+
+    foreign_category_flow = client.get(
+        f"/api/v1/reports/stock-flow?category_id={second_category['id']}",
+        headers=first_headers,
+    ).json()
+    assert foreign_category_flow["summary"]["total_movements"] == 0
+    assert foreign_category_flow["by_category"] == []
+    foreign_product_flow = client.get(
+        f"/api/v1/reports/stock-flow?product_id={second_product['id']}",
+        headers=first_headers,
+    ).json()
+    assert foreign_product_flow["summary"]["total_movements"] == 0
+    assert foreign_product_flow["by_category"] == []
+    foreign_movements = client.get(
+        f"/api/v1/reports/movements?category_id={second_category['id']}",
+        headers=first_headers,
+    ).json()
+    assert foreign_movements["summary"]["total_movements"] == 0
+    assert foreign_movements["items"] == []
+
+    today = datetime.now(UTC).date().isoformat()
+    today_query = f"date_from={today}&date_to={today}&interval=day"
+    first_flow_export = client.get(
+        f"/api/v1/reports/stock-flow/export?{today_query}",
+        headers=first_headers,
+    )
+    second_flow_export = second_client.get(
+        f"/api/v1/reports/stock-flow/export?{today_query}",
+        headers=second_headers,
+    )
+    first_flow_rows = _parse_csv(first_flow_export.text)
+    second_flow_rows = _parse_csv(second_flow_export.text)
+    assert first_flow_rows[1] == [today, "8", "0", "0", "8", "1", "0", "0"]
+    assert second_flow_rows[1] == [today, "3", "0", "0", "3", "1", "0", "0"]
+
+    first_movements_export = client.get(
+        "/api/v1/reports/movements/export",
+        headers=first_headers,
+    )
+    assert "FIRST-1" in first_movements_export.text
+    assert "SECOND-1" not in first_movements_export.text
+    second_movements_export = second_client.get(
+        "/api/v1/reports/movements/export",
+        headers=second_headers,
+    )
+    assert "SECOND-1" in second_movements_export.text
+    assert "FIRST-1" not in second_movements_export.text
+
+    assert first_product["id"] and second_product["id"]
+
+
+def test_stock_flow_buckets_by_organization_timezone(client, db_session):
+    admin = setup_admin(client)
+    token = admin["access_token"]
+    headers = auth_headers(token)
+    organization_id = UUID(admin["user"]["organization_id"])
+    user_id = UUID(admin["user"]["id"])
+
+    updated = client.patch(
+        "/api/v1/organization",
+        headers=headers,
+        json={"timezone": "America/New_York"},
+    )
+    assert updated.status_code == 200, updated.text
+    assert updated.json()["timezone"] == "America/New_York"
+
+    category = create_category(client, token, "Timezone Category")
+    product = create_product(
+        client,
+        token,
+        category["id"],
+        sku="TZ-1",
+        name="Timezone Product",
+        initial_quantity=0,
+    )
+    product_id = UUID(product["id"])
+
+    # America/New_York is UTC-5 in January. Local dates:
+    # 03:30 UTC Jan 15 -> Jan 14; 05:30 UTC Jan 15 -> Jan 15;
+    # 04:30 UTC Jan 19 -> Jan 18; 05:30 UTC Jan 19 -> Jan 19;
+    # 04:30 UTC Feb 1 -> Jan 31.
+    db_session.add_all(
+        [
+            StockMovement(
+                organization_id=organization_id,
+                product_id=product_id,
+                movement_type="in",
+                quantity=2,
+                previous_quantity=0,
+                new_quantity=2,
+                reason="Local Jan 14",
+                created_by_id=user_id,
+                created_at=datetime(2026, 1, 15, 3, 30, tzinfo=UTC),
+            ),
+            StockMovement(
+                organization_id=organization_id,
+                product_id=product_id,
+                movement_type="in",
+                quantity=3,
+                previous_quantity=2,
+                new_quantity=5,
+                reason="Local Jan 15",
+                created_by_id=user_id,
+                created_at=datetime(2026, 1, 15, 5, 30, tzinfo=UTC),
+            ),
+            StockMovement(
+                organization_id=organization_id,
+                product_id=product_id,
+                movement_type="out",
+                quantity=1,
+                previous_quantity=5,
+                new_quantity=4,
+                reason="Local Jan 18",
+                created_by_id=user_id,
+                created_at=datetime(2026, 1, 19, 4, 30, tzinfo=UTC),
+            ),
+            StockMovement(
+                organization_id=organization_id,
+                product_id=product_id,
+                movement_type="in",
+                quantity=4,
+                previous_quantity=4,
+                new_quantity=8,
+                reason="Local Jan 19",
+                created_by_id=user_id,
+                created_at=datetime(2026, 1, 19, 5, 30, tzinfo=UTC),
+            ),
+            StockMovement(
+                organization_id=organization_id,
+                product_id=product_id,
+                movement_type="adjustment",
+                quantity=1,
+                previous_quantity=8,
+                new_quantity=7,
+                reason="Local Jan 31",
+                created_by_id=user_id,
+                created_at=datetime(2026, 2, 1, 4, 30, tzinfo=UTC),
+            ),
+        ]
+    )
+    db_session.commit()
+
+    base = f"/api/v1/reports/stock-flow?product_id={product_id}"
+    daily = client.get(
+        f"{base}&date_from=2026-01-14&date_to=2026-01-19&interval=day",
+        headers=headers,
+    )
+    assert daily.status_code == 200, daily.text
+    report = daily.json()
+    assert report["date_from"] == "2026-01-14"
+    assert report["date_to"] == "2026-01-19"
+    assert [
+        (
+            point["period"],
+            point["stock_in"],
+            point["stock_out"],
+            point["adjustment_delta"],
+            point["net"],
+        )
+        for point in report["series"]
+    ] == [
+        ("2026-01-14", 2, 0, 0, 2),
+        ("2026-01-15", 3, 0, 0, 3),
+        ("2026-01-16", 0, 0, 0, 0),
+        ("2026-01-17", 0, 0, 0, 0),
+        ("2026-01-18", 0, 1, 0, -1),
+        ("2026-01-19", 4, 0, 0, 4),
+    ]
+    assert report["summary"] == {
+        "total_in_quantity": 9,
+        "total_out_quantity": 1,
+        "total_adjustment_delta": 0,
+        "net_quantity": 8,
+        "in_movements": 3,
+        "out_movements": 1,
+        "adjustment_movements": 0,
+        "total_movements": 4,
+    }
+
+    only_jan_15 = client.get(
+        f"{base}&date_from=2026-01-15&date_to=2026-01-15&interval=day",
+        headers=headers,
+    ).json()
+    assert only_jan_15["summary"]["total_in_quantity"] == 3
+    assert only_jan_15["summary"]["total_out_quantity"] == 0
+    assert only_jan_15["summary"]["total_movements"] == 1
+    assert only_jan_15["series"][0]["period"] == "2026-01-15"
+    assert only_jan_15["series"][0]["stock_in"] == 3
+
+    weekly = client.get(
+        f"{base}&date_from=2026-01-14&date_to=2026-01-19&interval=week",
+        headers=headers,
+    ).json()
+    assert [
+        (point["period"], point["stock_in"], point["stock_out"], point["net"])
+        for point in weekly["series"]
+    ] == [
+        ("2026-01-12", 5, 1, 4),
+        ("2026-01-19", 4, 0, 4),
+    ]
+    assert weekly["summary"]["total_movements"] == 4
+    assert sum(point["in_movements"] for point in weekly["series"]) == 3
+    assert sum(point["out_movements"] for point in weekly["series"]) == 1
+
+    monthly = client.get(
+        f"{base}&date_from=2026-01-14&date_to=2026-02-02&interval=month",
+        headers=headers,
+    ).json()
+    assert [
+        (
+            point["period"],
+            point["stock_in"],
+            point["stock_out"],
+            point["adjustment_delta"],
+            point["net"],
+        )
+        for point in monthly["series"]
+    ] == [
+        ("2026-01-01", 9, 1, -1, 7),
+        ("2026-02-01", 0, 0, 0, 0),
+    ]
+    assert monthly["summary"] == {
+        "total_in_quantity": 9,
+        "total_out_quantity": 1,
+        "total_adjustment_delta": -1,
+        "net_quantity": 7,
+        "in_movements": 3,
+        "out_movements": 1,
+        "adjustment_movements": 1,
+        "total_movements": 5,
+    }
+
+
+def test_report_queries_ignore_movements_for_foreign_org_products(
+    client, new_client, db_session
+):
+    first_admin = setup_admin(client)
+    first_token = first_admin["access_token"]
+    first_headers = auth_headers(first_token)
+    first_org_id = UUID(first_admin["user"]["organization_id"])
+    first_user_id = UUID(first_admin["user"]["id"])
+
+    create_org_with_admin("Second Org", "second@example.com")
+    second_client = new_client()
+    second_token = login(second_client, "second@example.com", "AdminPass123!")["access_token"]
+    second_category = create_category(second_client, second_token, "Secret Category")
+    second_product = create_product(
+        second_client,
+        second_token,
+        second_category["id"],
+        sku="SECRET-1",
+        name="Secret Product",
+        initial_quantity=0,
+    )
+
+    # Simulate a corrupted row: the movement claims the first org, but points at
+    # the second org's product. Report joins must not leak the foreign product.
+    db_session.add(
+        StockMovement(
+            organization_id=first_org_id,
+            product_id=UUID(second_product["id"]),
+            movement_type="in",
+            quantity=5,
+            previous_quantity=0,
+            new_quantity=5,
+            reason="Cross-org corruption",
+            created_by_id=first_user_id,
+            created_at=datetime.now(UTC),
+        )
+    )
+    db_session.commit()
+
+    flow_response = client.get("/api/v1/reports/stock-flow", headers=first_headers)
+    assert flow_response.status_code == 200, flow_response.text
+    flow = flow_response.json()
+    assert flow["summary"]["total_movements"] == 0
+    assert flow["summary"]["total_in_quantity"] == 0
+    assert flow["by_category"] == []
+    assert all(point["stock_in"] == 0 for point in flow["series"])
+
+    movements_response = client.get("/api/v1/reports/movements", headers=first_headers)
+    assert movements_response.status_code == 200, movements_response.text
+    movements = movements_response.json()
+    assert movements["summary"]["total_movements"] == 0
+    assert movements["items"] == []
+    movement_export = client.get(
+        "/api/v1/reports/movements/export",
+        headers=first_headers,
+    )
+    assert "SECRET-1" not in movement_export.text
+    assert "Cross-org corruption" not in movement_export.text
+
+    flow_export = client.get(
+        "/api/v1/reports/stock-flow/export?interval=day",
+        headers=first_headers,
+    )
+    for row in _parse_csv(flow_export.text)[1:]:
+        assert row[1:5] == ["0", "0", "0", "0"]
+
+    second_inventory = second_client.get(
+        "/api/v1/reports/inventory",
+        headers=auth_headers(second_token),
+    ).json()
+    assert second_inventory["summary"]["total_products"] == 1
+    assert [item["sku"] for item in second_inventory["items"]] == ["SECRET-1"]

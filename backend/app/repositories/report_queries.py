@@ -243,6 +243,7 @@ def _stock_flow_conditions(
 ) -> list[ColumnElement[bool]]:
     conditions: list[ColumnElement[bool]] = [
         StockMovement.organization_id == filters.organization_id,
+        Product.organization_id == filters.organization_id,
         StockMovement.created_at >= filters.start_utc,
         StockMovement.created_at < filters.end_utc,
     ]
