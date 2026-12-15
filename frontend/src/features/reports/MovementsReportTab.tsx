@@ -1,0 +1,382 @@
+import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import {
+  ArrowLeftRight,
+  Download,
+  Scale,
+  Search,
+  TrendingDown,
+  TrendingUp,
+} from "lucide-react";
+import { Link } from "react-router-dom";
+import { toast } from "sonner";
+import { DataTable, type DataTableColumn } from "@/components/common/DataTable";
+import { EmptyState } from "@/components/common/EmptyState";
+import { ErrorState } from "@/components/common/ErrorState";
+import { KpiCard } from "@/components/common/KpiCard";
+import { Pagination } from "@/components/common/Pagination";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  ClearableProductPicker,
+  DateRangeFields,
+  ReportSkeleton,
+} from "@/features/reports/shared";
+import { useAuth } from "@/hooks/use-auth";
+import { useCategoryOptions } from "@/hooks/use-options";
+import { useSearchQuery } from "@/hooks/use-search-query";
+import { errorMessage, triggerBlobDownload } from "@/lib/api-client";
+import {
+  formatDateTime,
+  formatNumber,
+  movementTypeLabel,
+  movementTypeTone,
+} from "@/lib/format";
+import { reportsApi } from "@/services/reports";
+import type { MovementType, StockMovement } from "@/types/api";
+
+const PAGE_SIZE = 10;
+
+export function MovementsReportTab() {
+  const { user } = useAuth();
+  const timezone = user?.timezone;
+  const { value: q, input: searchInput, setInput: setSearchInput } = useSearchQuery(
+    "movement_q",
+  );
+  const categoriesQuery = useCategoryOptions();
+
+  const [page, setPage] = useState(1);
+  const [movementType, setMovementType] = useState<MovementType | "">("");
+  const [categoryId, setCategoryId] = useState("");
+  const [productId, setProductId] = useState("");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
+  const [sortOrder, setSortOrder] = useState<"desc" | "asc">("desc");
+  const [exporting, setExporting] = useState(false);
+
+  useEffect(() => {
+    setPage(1);
+  }, [q, movementType, categoryId, productId, dateFrom, dateTo, sortOrder]);
+
+  const filters = {
+    q: q || undefined,
+    movement_type: movementType || undefined,
+    category_id: categoryId || undefined,
+    product_id: productId || undefined,
+    date_from: dateFrom || undefined,
+    date_to: dateTo || undefined,
+    sort_order: sortOrder,
+  };
+
+  const reportQuery = useQuery({
+    queryKey: ["reports", "movements", { page, ...filters }],
+    queryFn: () =>
+      reportsApi.movements({
+        page,
+        page_size: PAGE_SIZE,
+        ...filters,
+      }),
+  });
+
+  const clearFilters = () => {
+    setSearchInput("");
+    setMovementType("");
+    setCategoryId("");
+    setProductId("");
+    setDateFrom("");
+    setDateTo("");
+    setSortOrder("desc");
+  };
+
+  const handleExport = async () => {
+    setExporting(true);
+    try {
+      const blob = await reportsApi.exportMovements(filters);
+      triggerBlobDownload(blob, `movement-history-${new Date().toISOString().slice(0, 10)}.csv`);
+      toast.success("Movement history exported");
+    } catch (error) {
+      toast.error(errorMessage(error));
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const hasFilters =
+    Boolean(q) ||
+    Boolean(movementType) ||
+    Boolean(categoryId) ||
+    Boolean(productId) ||
+    Boolean(dateFrom) ||
+    Boolean(dateTo) ||
+    sortOrder !== "desc";
+
+  const columns: DataTableColumn<StockMovement>[] = [
+    {
+      key: "date",
+      header: "Date",
+      render: (movement) => (
+        <span className="text-muted-foreground">
+          {formatDateTime(movement.created_at, timezone)}
+        </span>
+      ),
+    },
+    {
+      key: "product",
+      header: "Product",
+      render: (movement) => (
+        <div className="min-w-0">
+          <Link
+            to={`/products/${movement.product.id}`}
+            className="block max-w-56 truncate font-medium text-foreground hover:text-primary"
+          >
+            {movement.product.name}
+          </Link>
+          <p className="font-mono text-xs text-muted-foreground">{movement.product.sku}</p>
+        </div>
+      ),
+    },
+    {
+      key: "type",
+      header: "Type",
+      render: (movement) => (
+        <Badge variant={movementTypeTone(movement.movement_type)}>
+          {movementTypeLabel(movement.movement_type)}
+        </Badge>
+      ),
+    },
+    {
+      key: "change",
+      header: "Change",
+      render: (movement) => {
+        const delta = movement.new_quantity - movement.previous_quantity;
+        return (
+          <span
+            className={
+              delta > 0
+                ? "font-medium text-success tabular-nums"
+                : "font-medium text-destructive tabular-nums"
+            }
+          >
+            {delta > 0 ? `+${delta}` : delta}
+          </span>
+        );
+      },
+    },
+    {
+      key: "stock",
+      header: "Stock after",
+      render: (movement) => (
+        <span className="text-muted-foreground tabular-nums">
+          {movement.previous_quantity} → {movement.new_quantity}
+        </span>
+      ),
+    },
+    {
+      key: "reason",
+      header: "Reason",
+      render: (movement) => (
+        <div className="max-w-56">
+          <p className="truncate">{movement.reason}</p>
+          {movement.notes ? (
+            <p className="truncate text-xs text-muted-foreground" title={movement.notes}>
+              {movement.notes}
+            </p>
+          ) : null}
+        </div>
+      ),
+    },
+    {
+      key: "user",
+      header: "Recorded by",
+      render: (movement) => (
+        <span className="text-muted-foreground">{movement.created_by.full_name}</span>
+      ),
+    },
+  ];
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col gap-3 xl:flex-row xl:items-center">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative w-full sm:w-[240px]">
+            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={searchInput}
+              onChange={(event) => setSearchInput(event.target.value)}
+              placeholder="Search product, SKU, reason…"
+              className="pl-9"
+              aria-label="Search movement history report"
+            />
+          </div>
+          <Select
+            value={movementType || "all"}
+            onValueChange={(value) =>
+              setMovementType(value === "all" ? "" : (value as MovementType))
+            }
+          >
+            <SelectTrigger className="w-[150px]" aria-label="Filter report by movement type">
+              <SelectValue placeholder="Type" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All types</SelectItem>
+              <SelectItem value="in">Stock In</SelectItem>
+              <SelectItem value="out">Stock Out</SelectItem>
+              <SelectItem value="adjustment">Adjustment</SelectItem>
+            </SelectContent>
+          </Select>
+          <Select
+            value={categoryId || "all"}
+            onValueChange={(value) => setCategoryId(value === "all" ? "" : value)}
+          >
+            <SelectTrigger className="w-[160px]" aria-label="Filter report by category">
+              <SelectValue placeholder="Category" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All categories</SelectItem>
+              {(categoriesQuery.data?.items ?? []).map((category) => (
+                <SelectItem key={category.id} value={category.id}>
+                  {category.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <ClearableProductPicker value={productId} onChange={setProductId} />
+          <DateRangeFields
+            from={dateFrom}
+            to={dateTo}
+            onFromChange={setDateFrom}
+            onToChange={setDateTo}
+          />
+          <Select
+            value={sortOrder}
+            onValueChange={(value) => setSortOrder(value as "desc" | "asc")}
+          >
+            <SelectTrigger className="w-[160px]" aria-label="Sort movement history report">
+              <SelectValue placeholder="Sort" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="desc">Newest first</SelectItem>
+              <SelectItem value="asc">Oldest first</SelectItem>
+            </SelectContent>
+          </Select>
+          {hasFilters ? (
+            <Button type="button" variant="ghost" size="sm" onClick={clearFilters}>
+              Clear filters
+            </Button>
+          ) : null}
+        </div>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="xl:ml-auto"
+          onClick={() => void handleExport()}
+          disabled={exporting}
+        >
+          <Download />
+          {exporting ? "Exporting…" : "Export CSV"}
+        </Button>
+      </div>
+
+      {reportQuery.isLoading ? (
+        <ReportSkeleton />
+      ) : reportQuery.isError || !reportQuery.data ? (
+        <ErrorState
+          title="Movement history report could not be loaded"
+          message={errorMessage(reportQuery.error)}
+          onRetry={() => void reportQuery.refetch()}
+        />
+      ) : (
+        (() => {
+          const { summary } = reportQuery.data;
+          return (
+            <>
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <KpiCard
+                  title="Movements"
+                  value={formatNumber(summary.total_movements)}
+                  hint="Matching the current filters"
+                  icon={ArrowLeftRight}
+                />
+                <KpiCard
+                  title="Units In"
+                  value={formatNumber(summary.total_in_quantity)}
+                  hint="Received into stock"
+                  icon={TrendingUp}
+                  tone="success"
+                />
+                <KpiCard
+                  title="Units Out"
+                  value={formatNumber(summary.total_out_quantity)}
+                  hint="Written off or sold"
+                  icon={TrendingDown}
+                  tone="danger"
+                />
+                <KpiCard
+                  title="Net Change"
+                  value={
+                    summary.net_quantity > 0
+                      ? `+${formatNumber(summary.net_quantity)}`
+                      : formatNumber(summary.net_quantity)
+                  }
+                  hint="In minus out plus adjustments"
+                  icon={Scale}
+                  tone={summary.net_quantity >= 0 ? "success" : "danger"}
+                />
+              </div>
+
+              <DataTable
+                columns={columns}
+                data={reportQuery.data.items}
+                getRowKey={(movement) => movement.id}
+                loading={reportQuery.isLoading}
+                empty={
+                  <EmptyState
+                    icon={ArrowLeftRight}
+                    title={
+                      hasFilters
+                        ? "No movements match these filters"
+                        : "No stock movements yet"
+                    }
+                    description={
+                      hasFilters
+                        ? "Try widening the date range or clearing some filters."
+                        : "Stock-in, stock-out, and adjustment records will appear here."
+                    }
+                    action={
+                      hasFilters ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={clearFilters}
+                        >
+                          Clear filters
+                        </Button>
+                      ) : undefined
+                    }
+                  />
+                }
+              />
+              <Pagination
+                page={reportQuery.data.page}
+                pages={reportQuery.data.pages}
+                total={reportQuery.data.total}
+                pageSize={reportQuery.data.page_size}
+                onPageChange={setPage}
+              />
+            </>
+          );
+        })()
+      )}
+    </div>
+  );
+}

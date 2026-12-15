@@ -2,7 +2,7 @@
 
 StockFlow is a commercial-style inventory management system for small shops, online stores, and local businesses. It combines a React SPA with a FastAPI REST backend and PostgreSQL.
 
-**Status:** Phase 4 complete — the React SPA now covers auth/setup/invitations, the role-aware app shell, dashboard with live charts, products, categories, suppliers, stock movements, alerts, CSV import/export, and settings. Reports and full analytics arrive in Phase 5.
+**Status:** Phase 5 complete — StockFlow now includes live reports for inventory valuation, stock flow over time, and movement history, with date/category/product filters and CSV exports. The React SPA covers auth/setup/invitations, the role-aware app shell, dashboard, products, categories, suppliers, stock movements, alerts, reports, and settings. Quality/polish work (component and E2E tests) follows in Phase 6.
 
 ## Stack
 
@@ -12,7 +12,7 @@ StockFlow is a commercial-style inventory management system for small shops, onl
 | Backend | Python 3.13, FastAPI, SQLAlchemy 2.0 (sync), Pydantic 2, Alembic |
 | Database | PostgreSQL 17 |
 | Auth | Argon2id, short-lived JWT access token in memory, opaque HttpOnly refresh cookie |
-| Testing | pytest + real PostgreSQL (50 integration tests); Vitest + Testing Library + Playwright planned for Phase 6 |
+| Testing | pytest + real PostgreSQL (54 integration tests); Vitest + Testing Library + Playwright planned for Phase 6 |
 
 ## Roles
 
@@ -42,29 +42,30 @@ docs/             Architecture, database, decisions, plan
 - [Phase 2 report](docs/PHASE2_REPORT.md)
 - [Phase 3 report](docs/PHASE3_REPORT.md)
 - [Phase 4 report](docs/PHASE4_REPORT.md)
+- [Phase 5 report](docs/PHASE5_REPORT.md)
 
 ## Verified local environment
 
 - Python 3.13.17, PostgreSQL 17.12, Node.js 24.22.1, npm 11.19.1
 - Local databases `stockflow` and `stockflow_test` are created and reachable through SQLAlchemy.
-- Backend dependencies are installed in `backend/.venv`; `ruff`, `mypy`, and **50 backend tests** pass (95% coverage).
+- Backend dependencies are installed in `backend/.venv`; `ruff`, `mypy`, and **54 backend tests** pass (95% coverage).
 - Alembic initial schema is applied; `alembic check` reports no drift.
 - Frontend: `tsc --noEmit`, ESLint, and production build pass with React 19, Vite 8, Tailwind CSS 4, and TypeScript 5.9.3.
-- Manual browser verification covered setup, login/logout, dashboard, products, stock movements, alerts, search, invitations, role restrictions, and light/dark themes.
+- Manual browser verification covered setup, login/logout, dashboard, products, stock movements, alerts, search, invitations, reports, role restrictions, and light/dark themes.
 
-## Frontend (Phase 4)
+## Frontend (Phase 4–5)
 
 Stack: React 19, TypeScript 5.9, Vite 8, Tailwind CSS 4, shadcn-style Radix components, Lucide icons, Recharts, React Router 7, TanStack Query 5, React Hook Form + Zod, cmdk, sonner.
 
-Routes: `/login`, `/setup`, `/invite/:token`, `/` (Dashboard), `/products`, `/products/new`, `/products/:id`, `/products/:id/edit`, `/categories`, `/stock-movements`, `/suppliers`, `/suppliers/:id`, `/alerts`, `/settings`, `/403`, and a not-found fallback. All authenticated routes are lazy-loaded and guarded.
+Routes: `/login`, `/setup`, `/invite/:token`, `/` (Dashboard), `/products`, `/products/new`, `/products/:id`, `/products/:id/edit`, `/categories`, `/stock-movements`, `/suppliers`, `/suppliers/:id`, `/alerts`, `/reports`, `/settings`, `/403`, and a not-found fallback. All authenticated routes are lazy-loaded and guarded.
 
 - App shell: sidebar navigation with live alert badge, topbar, breadcrumbs, global search (`Ctrl/⌘+K`), notifications popover, theme switcher, user menu, responsive mobile sheet.
 - Auth: access token stays in memory; refresh uses the HttpOnly cookie; 401 responses trigger a single-flight refresh and retry.
 - Roles: Viewer sees read-only UI, no create/edit/import/restock controls, and only Profile + Appearance in Settings. Manager gets inventory actions but no team/organization administration. Backend remains the authority.
 - Design: dark graphite surfaces with a restrained purple accent, plus a full light theme; Inter variable font bundled locally.
-- Reports page is intentionally deferred to Phase 5; no placeholder or dead navigation item exists.
+- Reports: Inventory Value, Stock Flow, and Movement History tabs with live charts/tables, search, category/product/date filters, day/week/month grouping, pagination, and CSV exports. Available to all authenticated roles.
 
-## Backend API (Phase 2–3)
+## Backend API (Phase 2–5)
 
 Base path: `/api/v1`. Swagger UI: `http://localhost:8000/docs`.
 
@@ -78,6 +79,7 @@ Base path: `/api/v1`. Swagger UI: `http://localhost:8000/docs`.
 - `stock-movements`: immutable history with filters and pagination; create stock-in, stock-out, or adjustment with row-level locking; no update/delete endpoints
 - `alerts`: low-stock and out-of-stock summary and filtered list
 - `dashboard`: KPIs, movement overview, stock in vs out, inventory value by category, products by category, recent transactions, low stock, recently added
+- `reports`: inventory valuation, stock-flow series, and movement history with filters/pagination, plus matching CSV exports
 - `health`: `/health`, `/health/ready`
 
 See [docs/SETUP.md](docs/SETUP.md) for commands.

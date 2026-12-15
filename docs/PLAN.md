@@ -74,7 +74,9 @@ Verification:
 - Manual browser checks for admin and viewer roles
 - API integration verified against real backend
 
-## Phase 5 — Analytics and reporting
+## Phase 5 — Analytics and reporting (completed)
+
+Result: documented in [PHASE5_REPORT.md](PHASE5_REPORT.md). Six report endpoints (JSON + CSV for inventory, stock flow, and movement history), the Reports page with three tabs, and four new integration tests. 54 tests pass at 95% coverage; ruff, mypy, Alembic check, typecheck, ESLint, production build, and manual Admin/Viewer browser checks pass.
 
 Deliverables:
 - Backend reports endpoints: inventory value, stock in/out, inventory by category, most/lowest stocked, movement history, changes over time.
@@ -86,9 +88,10 @@ Deliverables:
 
 Verification:
 - Report totals compared with SQL fixtures
-- CSV round-trip tests (export → import)
-- Invalid import rolls back completely
-- Formula-injection neutralization test
+- Pagination, sorting, archived toggle, and category/product/date filters
+- CSV headers/content checked; formula-injection neutralization verified
+- Invalid and oversized date ranges rejected
+- Viewer access and cross-organization isolation verified
 
 ## Phase 6 — Quality and polish
 
@@ -137,4 +140,5 @@ Verification:
 - Docker is not installed; deployment packaging cannot be fully runtime-verified until Phase 7.
 - The project now lives on `D:\StockFlow` (D: has ~811 GB free); C: still has limited free space (~4 GB), so keep caches lean.
 - Historical inventory value is intentionally not reconstructed; only current value is reported.
+- Report range caps (731 days total, 366 daily points) are enforced by the API; use weekly or monthly grouping for longer periods.
 - PostgreSQL superuser password is stored outside the repository in the temp directory; move it to a password manager.

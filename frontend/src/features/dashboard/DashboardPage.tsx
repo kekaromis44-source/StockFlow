@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   ArrowLeftRight,
   ArrowRight,
+  BarChart3,
   CheckCircle2,
   Package,
   PackagePlus,
@@ -456,6 +457,12 @@ export function DashboardPage() {
               <Link to="/stock-movements">
                 <ArrowLeftRight />
                 Browse stock history
+              </Link>
+            </Button>
+            <Button asChild variant="outline" className="w-full justify-start">
+              <Link to="/reports">
+                <BarChart3 />
+                Open reports
               </Link>
             </Button>
           </CardContent>

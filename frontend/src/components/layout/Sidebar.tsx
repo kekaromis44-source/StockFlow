@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import {
   AlertTriangle,
   ArrowLeftRight,
+  BarChart3,
   LayoutDashboard,
   Package,
   Settings,
@@ -18,7 +19,10 @@ import { alertsApi } from "@/services/alerts";
 const NAV_SECTIONS = [
   {
     label: "Overview",
-    items: [{ to: "/", label: "Dashboard", icon: LayoutDashboard, end: true }],
+    items: [
+      { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
+      { to: "/reports", label: "Reports", icon: BarChart3 },
+    ],
   },
   {
     label: "Inventory",

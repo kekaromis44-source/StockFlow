@@ -19,6 +19,11 @@ const DashboardPage = lazy(() =>
     default: module.DashboardPage,
   })),
 );
+const ReportsPage = lazy(() =>
+  import("@/features/reports/ReportsPage").then((module) => ({
+    default: module.ReportsPage,
+  })),
+);
 const ProductsPage = lazy(() =>
   import("@/features/products/ProductsPage").then((module) => ({ default: module.ProductsPage })),
 );
@@ -97,6 +102,11 @@ export const router = createBrowserRouter([
             path: "/",
             element: <DashboardPage />,
             handle: { crumb: "Dashboard" },
+          },
+          {
+            path: "reports",
+            element: <ReportsPage />,
+            handle: { crumb: "Reports" },
           },
           {
             path: "products",

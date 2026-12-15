@@ -355,3 +355,114 @@ export interface DashboardResponse {
   low_stock_products: Product[];
   recently_added_products: Product[];
 }
+
+export type ReportInterval = "day" | "week" | "month";
+
+export interface ReportInventorySummary {
+  total_products: number;
+  total_units: number;
+  total_cost_value: string;
+  total_retail_value: string;
+  potential_margin: string;
+  low_stock_items: number;
+  out_of_stock_items: number;
+  category_count: number;
+}
+
+export interface ReportCategoryValue {
+  category_id: string;
+  category_name: string;
+  color: string;
+  product_count: number;
+  total_units: number;
+  cost_value: string;
+  retail_value: string;
+}
+
+export interface ReportProductValue {
+  product_id: string;
+  name: string;
+  sku: string;
+  barcode: string | null;
+  category_id: string;
+  category_name: string;
+  category_color: string;
+  quantity: number;
+  min_stock: number;
+  cost_price: string;
+  selling_price: string;
+  cost_value: string;
+  retail_value: string;
+  status: ProductStatus;
+  archived_at: string | null;
+}
+
+export interface InventoryReportResponse {
+  summary: ReportInventorySummary;
+  by_category: ReportCategoryValue[];
+  most_stocked: ReportProductValue[];
+  lowest_stocked: ReportProductValue[];
+  items: ReportProductValue[];
+  total: number;
+  page: number;
+  page_size: number;
+  pages: number;
+}
+
+export interface StockFlowSummary {
+  total_in_quantity: number;
+  total_out_quantity: number;
+  total_adjustment_delta: number;
+  net_quantity: number;
+  in_movements: number;
+  out_movements: number;
+  adjustment_movements: number;
+  total_movements: number;
+}
+
+export interface StockFlowPoint {
+  period: string;
+  stock_in: number;
+  stock_out: number;
+  adjustment_delta: number;
+  net: number;
+  in_movements: number;
+  out_movements: number;
+  adjustment_movements: number;
+}
+
+export interface StockFlowCategoryRow {
+  category_id: string;
+  category_name: string;
+  color: string;
+  stock_in: number;
+  stock_out: number;
+  adjustment_delta: number;
+  net: number;
+}
+
+export interface StockFlowReportResponse {
+  date_from: string;
+  date_to: string;
+  interval: ReportInterval;
+  summary: StockFlowSummary;
+  series: StockFlowPoint[];
+  by_category: StockFlowCategoryRow[];
+}
+
+export interface MovementReportSummary {
+  total_movements: number;
+  total_in_quantity: number;
+  total_out_quantity: number;
+  total_adjustment_delta: number;
+  net_quantity: number;
+}
+
+export interface MovementReportResponse {
+  summary: MovementReportSummary;
+  items: StockMovement[];
+  total: number;
+  page: number;
+  page_size: number;
+  pages: number;
+}

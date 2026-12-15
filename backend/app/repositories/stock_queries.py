@@ -5,7 +5,7 @@ from datetime import date
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import case, func, or_, select
 from sqlalchemy.orm import Session, joinedload
 
 from app.core.dates import local_date_range_to_utc
@@ -34,6 +34,15 @@ class MovementFilters:
     date_to: date | None = None
     timezone: str = "UTC"
     q: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class MovementTotals:
+    total_movements: int
+    total_in_quantity: int
+    total_out_quantity: int
+    total_adjustment_delta: int
+    net_quantity: int
 
 
 def _conditions(filters: MovementFilters) -> list:
@@ -84,7 +93,7 @@ def _conditions(filters: MovementFilters) -> list:
 
 def _movement_load_options() -> tuple[Any, ...]:
     return (
-        joinedload(StockMovement.product),
+        joinedload(StockMovement.product).joinedload(Product.category),
         joinedload(StockMovement.supplier),
         joinedload(StockMovement.created_by),
     )
@@ -128,6 +137,58 @@ def list_movements(
 
     movements = list(session.scalars(statement).unique())
     return movements, total
+
+
+def movement_totals(session: Session, filters: MovementFilters) -> MovementTotals:
+    conditions = _conditions(filters)
+    row = session.execute(
+        select(
+            func.count(StockMovement.id),
+            func.coalesce(
+                func.sum(
+                    case(
+                        (StockMovement.movement_type == "in", StockMovement.quantity),
+                        else_=0,
+                    )
+                ),
+                0,
+            ),
+            func.coalesce(
+                func.sum(
+                    case(
+                        (StockMovement.movement_type == "out", StockMovement.quantity),
+                        else_=0,
+                    )
+                ),
+                0,
+            ),
+            func.coalesce(
+                func.sum(
+                    case(
+                        (
+                            StockMovement.movement_type == "adjustment",
+                            StockMovement.new_quantity - StockMovement.previous_quantity,
+                        ),
+                        else_=0,
+                    )
+                ),
+                0,
+            ),
+        )
+        .join(Product, Product.id == StockMovement.product_id)
+        .where(*conditions)
+    ).one()
+
+    total_in = int(row[1] or 0)
+    total_out = int(row[2] or 0)
+    adjustment_delta = int(row[3] or 0)
+    return MovementTotals(
+        total_movements=int(row[0] or 0),
+        total_in_quantity=total_in,
+        total_out_quantity=total_out,
+        total_adjustment_delta=adjustment_delta,
+        net_quantity=total_in - total_out + adjustment_delta,
+    )
 
 
 def get_movement(

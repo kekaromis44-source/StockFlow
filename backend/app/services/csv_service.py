@@ -76,18 +76,19 @@ class _ParsedRow:
     description: str | None
 
 
-def _csv_text(value: str) -> str:
+def csv_text(value: str) -> str:
+    """Neutralize spreadsheet formula injection while preserving the original text."""
     stripped = value.lstrip()
     if stripped and stripped[0] in ("=", "+", "-", "@", "\t", "\r"):
         return "'" + value
     return value
 
 
-def _format_decimal(value: Decimal) -> str:
+def format_decimal(value: Decimal) -> str:
     return format(value, "f")
 
 
-def _build_csv(headers: list[str], rows: list[list[str]]) -> str:
+def build_csv(headers: list[str], rows: list[list[str]]) -> str:
     buffer = io.StringIO(newline="")
     buffer.write("\ufeff")
     writer = csv.writer(buffer, lineterminator="\r\n")
@@ -113,23 +114,23 @@ def export_products_csv(
     for product in products:
         rows.append(
             [
-                _csv_text(product.name),
-                _csv_text(product.sku),
-                _csv_text(product.barcode or ""),
-                _csv_text(product.category.name),
-                _csv_text(product.supplier.company_name if product.supplier else ""),
+                csv_text(product.name),
+                csv_text(product.sku),
+                csv_text(product.barcode or ""),
+                csv_text(product.category.name),
+                csv_text(product.supplier.company_name if product.supplier else ""),
                 str(product.quantity),
                 str(product.min_stock),
-                _format_decimal(product.cost_price),
-                _format_decimal(product.selling_price),
-                _csv_text(product.description or ""),
+                format_decimal(product.cost_price),
+                format_decimal(product.selling_price),
+                csv_text(product.description or ""),
             ]
         )
-    return _build_csv(CSV_HEADERS, rows)
+    return build_csv(CSV_HEADERS, rows)
 
 
 def import_template_csv() -> str:
-    return _build_csv(CSV_HEADERS, [])
+    return build_csv(CSV_HEADERS, [])
 
 
 def _decode_csv(content: bytes) -> str:
