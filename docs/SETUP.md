@@ -53,7 +53,7 @@ Run quality checks:
 .\.venv\Scripts\python.exe -m pytest
 ```
 
-Phase 1 has no tests yet; pytest will collect zero tests until Phase 2.
+Phase 1 includes one smoke test that verifies the test database connection. The full test suite starts in Phase 2.
 
 Future dev server (Phase 2+):
 

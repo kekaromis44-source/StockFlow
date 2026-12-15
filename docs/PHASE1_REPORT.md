@@ -21,6 +21,7 @@ Date: 2026-12-15
 | SQLAlchemy connection `DATABASE_URL` | user `stockflow`, db `stockflow`, server 17.12 |
 | SQLAlchemy connection `TEST_DATABASE_URL` | user `stockflow`, db `stockflow_test`, server 17.12 |
 | Backend imports | FastAPI 0.168.1, SQLAlchemy 2.0.59, Alembic 1.20.1, Pydantic 2.14.4 |
+| `pytest` | 1 passed (test database connectivity) |
 | `ruff check .` | passed |
 | `mypy app` | passed, no issues in 10 source files |
 | Frontend `npm.cmd run build` | passed (Vite 8.4.4, TypeScript 7.0.2, React 19.3.1) |
