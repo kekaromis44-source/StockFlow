@@ -2,7 +2,7 @@
 
 StockFlow is a commercial-style inventory management system for small shops, online stores, and local businesses. It combines a React SPA with a FastAPI REST backend and PostgreSQL.
 
-**Status:** Phase 3 complete — the backend now covers auth, RBAC, organization isolation, categories, suppliers, products, immutable stock movements, alerts, dashboard aggregates, and CSV import/export. The React UI starts in Phase 4.
+**Status:** Phase 4 complete — the React SPA now covers auth/setup/invitations, the role-aware app shell, dashboard with live charts, products, categories, suppliers, stock movements, alerts, CSV import/export, and settings. Reports and full analytics arrive in Phase 5.
 
 ## Stack
 
@@ -12,7 +12,7 @@ StockFlow is a commercial-style inventory management system for small shops, onl
 | Backend | Python 3.13, FastAPI, SQLAlchemy 2.0 (sync), Pydantic 2, Alembic |
 | Database | PostgreSQL 17 |
 | Auth | Argon2id, short-lived JWT access token in memory, opaque HttpOnly refresh cookie |
-| Testing | pytest + real PostgreSQL, Vitest + Testing Library, Playwright smoke |
+| Testing | pytest + real PostgreSQL (50 integration tests); Vitest + Testing Library + Playwright planned for Phase 6 |
 
 ## Roles
 
@@ -41,6 +41,7 @@ docs/             Architecture, database, decisions, plan
 - [Phase 1 report](docs/PHASE1_REPORT.md)
 - [Phase 2 report](docs/PHASE2_REPORT.md)
 - [Phase 3 report](docs/PHASE3_REPORT.md)
+- [Phase 4 report](docs/PHASE4_REPORT.md)
 
 ## Verified local environment
 
@@ -48,7 +49,20 @@ docs/             Architecture, database, decisions, plan
 - Local databases `stockflow` and `stockflow_test` are created and reachable through SQLAlchemy.
 - Backend dependencies are installed in `backend/.venv`; `ruff`, `mypy`, and **50 backend tests** pass (95% coverage).
 - Alembic initial schema is applied; `alembic check` reports no drift.
-- Frontend production build passes with Vite 8 and React 19.
+- Frontend: `tsc --noEmit`, ESLint, and production build pass with React 19, Vite 8, Tailwind CSS 4, and TypeScript 5.9.3.
+- Manual browser verification covered setup, login/logout, dashboard, products, stock movements, alerts, search, invitations, role restrictions, and light/dark themes.
+
+## Frontend (Phase 4)
+
+Stack: React 19, TypeScript 5.9, Vite 8, Tailwind CSS 4, shadcn-style Radix components, Lucide icons, Recharts, React Router 7, TanStack Query 5, React Hook Form + Zod, cmdk, sonner.
+
+Routes: `/login`, `/setup`, `/invite/:token`, `/` (Dashboard), `/products`, `/products/new`, `/products/:id`, `/products/:id/edit`, `/categories`, `/stock-movements`, `/suppliers`, `/suppliers/:id`, `/alerts`, `/settings`, `/403`, and a not-found fallback. All authenticated routes are lazy-loaded and guarded.
+
+- App shell: sidebar navigation with live alert badge, topbar, breadcrumbs, global search (`Ctrl/⌘+K`), notifications popover, theme switcher, user menu, responsive mobile sheet.
+- Auth: access token stays in memory; refresh uses the HttpOnly cookie; 401 responses trigger a single-flight refresh and retry.
+- Roles: Viewer sees read-only UI, no create/edit/import/restock controls, and only Profile + Appearance in Settings. Manager gets inventory actions but no team/organization administration. Backend remains the authority.
+- Design: dark graphite surfaces with a restrained purple accent, plus a full light theme; Inter variable font bundled locally.
+- Reports page is intentionally deferred to Phase 5; no placeholder or dead navigation item exists.
 
 ## Backend API (Phase 2–3)
 

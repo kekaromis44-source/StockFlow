@@ -84,7 +84,7 @@ npm.cmd run build
 npm.cmd run dev               # http://localhost:5173
 ```
 
-Vite proxies `/api` to `http://localhost:8000` in development. `VITE_API_URL=/api/v1` is used by the frontend.
+Vite proxies `/api` to `http://127.0.0.1:8000` in development. `VITE_API_URL=/api/v1` is used by the frontend. The UI uses React 19, Tailwind CSS 4, shadcn-style Radix components, React Router 7, TanStack Query 5, React Hook Form + Zod, and Recharts. TypeScript is pinned to 5.9.3 because `typescript-eslint` 8.x does not yet support TypeScript 7.
 
 ## 4. Environment files
 

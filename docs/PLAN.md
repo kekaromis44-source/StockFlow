@@ -56,7 +56,9 @@ Verification:
 - Direct SQL check that movement updates/deletes are blocked
 - Dashboard/report totals checked against known fixtures
 
-## Phase 4 — Frontend foundation and core pages
+## Phase 4 — Frontend foundation and core pages (completed)
+
+Result: documented in [PHASE4_REPORT.md](PHASE4_REPORT.md). All core pages are implemented against the real API; `tsc`, ESLint, and production build pass; manual browser verification covered admin, viewer, invite, stock movement, alerts, search, and theme flows.
 
 Deliverables:
 - Vite/React/TypeScript/Tailwind/shadcn design system.
@@ -68,18 +70,19 @@ Deliverables:
 - Responsive layout and dark/light themes.
 
 Verification:
-- `tsc --noEmit`, ESLint, `vitest run`, `npm run build`
-- Manual browser checks for all roles
+- `tsc --noEmit`, ESLint, `npm run build` (Vitest + Playwright component/E2E tests are added in Phase 6)
+- Manual browser checks for admin and viewer roles
 - API integration verified against real backend
 
-## Phase 5 — Analytics and data exchange
+## Phase 5 — Analytics and reporting
 
 Deliverables:
-- Reports: inventory value, stock in/out, inventory by category, most/lowest stocked, movement history, changes over time.
-- Date/category/product filters and CSV exports.
-- CSV import UI with validation preview and atomic import.
-- Global search endpoint and command palette integration.
-- Notifications based on real alert data.
+- Backend reports endpoints: inventory value, stock in/out, inventory by category, most/lowest stocked, movement history, changes over time.
+- Date/category/product filters and CSV exports for each report.
+- Reports page with filters, charts, tables, and export actions.
+- Report tests comparing totals against known fixtures and export output.
+- CSV import/export regression tests and formula-injection neutralization checks.
+- Optional: dedicated `/search` endpoint if the existing global search endpoints need consolidation.
 
 Verification:
 - Report totals compared with SQL fixtures

@@ -1,20 +1,39 @@
-function App() {
+import { Suspense } from "react";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { RouterProvider } from "react-router-dom";
+import { Toaster } from "sonner";
+import { router } from "@/app/router";
+import { queryClient } from "@/app/query-client";
+import { ErrorBoundary } from "@/components/common/ErrorBoundary";
+import { LoadingScreen } from "@/components/common/LoadingScreen";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { AuthProvider } from "@/hooks/use-auth";
+import { ThemeProvider, useTheme } from "@/hooks/use-theme";
+
+function AppContent() {
+  const { resolvedTheme } = useTheme();
   return (
-    <main className="shell">
-      <section className="panel" aria-labelledby="title">
-        <span className="eyebrow">StockFlow</span>
-        <h1 id="title">Inventory management, built for clarity.</h1>
-        <p>
-          Phase 1 foundation is in place. The application shell, authentication,
-          and inventory modules arrive in the next phases.
-        </p>
-        <div className="status">
-          <span className="dot" aria-hidden="true" />
-          Environment check in progress
-        </div>
-      </section>
-    </main>
+    <>
+      <Suspense fallback={<LoadingScreen />}>
+        <RouterProvider router={router} />
+      </Suspense>
+      <Toaster theme={resolvedTheme} position="top-right" richColors closeButton />
+    </>
   );
 }
 
-export default App;
+export default function App() {
+  return (
+    <ErrorBoundary>
+      <QueryClientProvider client={queryClient}>
+        <ThemeProvider>
+          <AuthProvider>
+            <TooltipProvider>
+              <AppContent />
+            </TooltipProvider>
+          </AuthProvider>
+        </ThemeProvider>
+      </QueryClientProvider>
+    </ErrorBoundary>
+  );
+}
