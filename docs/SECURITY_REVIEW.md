@@ -58,5 +58,5 @@ Combined with existing auth, invitation, role, tenancy, CSV, stock, and report i
 - **Refresh token rotation**: not implemented in v1 (ADR-004). A stolen refresh token remains valid until expiry or explicit revocation. Rotation with reuse detection is a future hardening step.
 - **Login rate limiting / lockout**: deferred to the reverse proxy/edge in v1. Application logs record failed logins without passwords.
 - **Missing Origin header**: cookie-auth endpoints allow requests without an `Origin` header for non-browser clients; browsers send `Origin` on cross-site requests and the cookie is `SameSite=Lax`. Data APIs require a Bearer token, which is not automatically attached by browsers.
-- **Frontend static headers**: HSTS/CSP for the SPA HTML/assets will be configured in nginx during Phase 7; the API has its own restrictive headers now.
+- **Frontend static headers**: resolved in Phase 7 — `frontend/nginx.conf` now sends HSTS and a strict CSP (`script-src 'self'`, with the theme bootstrap moved to external `/theme-init.js`) plus frame/content-type/referrer/permissions headers for the SPA. Verified in Chromium through a local nginx-equivalent preview; runtime nginx verification awaits a Docker-capable host. See [DEPLOYMENT.md](DEPLOYMENT.md).
 - **Password recovery**: out of scope for v1; admins manage access by invitations and deactivation.

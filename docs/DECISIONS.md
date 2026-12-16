@@ -79,3 +79,11 @@
 **Decision:** React 19, TypeScript, Vite, Tailwind CSS 4, shadcn/ui, Lucide, Recharts, React Router, TanStack Query, React Hook Form, Zod. Dark graphite surfaces with a restrained purple accent; no glassmorphism or decorative gradients.
 
 **Consequences:** Components are owned in the repository and easy to customize. Tailwind/shadcn versions are pinned and verified by the production build.
+
+## ADR-011 — Single-host Docker Compose deployment
+
+**Context:** StockFlow v1 needs reproducible self-hosted deployment without adding an orchestration platform or external dependencies.
+
+**Decision:** Ship a three-service Compose stack: PostgreSQL 17 with a named volume, FastAPI built from `backend/Dockerfile` running as a non-root user with migrations applied in the entrypoint, and nginx built from `frontend/Dockerfile` serving the production SPA on one origin and proxying `/api/`. Only the web port is published (loopback by default behind a TLS reverse proxy). Security headers/CSP live in nginx; the theme bootstrap is an external file so `script-src 'self'` works. Compose waits on healthchecks (`pg_isready`, `/health/ready`, `/healthz`).
+
+**Consequences:** Simple, portable deployment with same-origin cookies and no CORS complexity in production. Scaling beyond one host/backend replica requires moving migrations out of container start (set `RUN_MIGRATIONS=false` and coordinate separately) and externalizing session rate limiting. Docker runtime verification is pending on a Docker-capable host because this development machine lacks Docker.

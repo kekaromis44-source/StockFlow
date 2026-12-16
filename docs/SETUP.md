@@ -91,6 +91,10 @@ Vite proxies `/api` to `http://127.0.0.1:8000` in development. `VITE_API_URL=/ap
 
 If port 5173 is already in use, start Vite on another port and add that exact origin to `CORS_ORIGINS` in `backend/.env` (for example `http://localhost:5180`). All cookie-setting auth endpoints (setup, login, accept-invitation, refresh, logout) enforce the Origin allow-list, so an unlisted origin cannot establish or restore a session.
 
+### Production/deployment build
+
+The production deployment (Docker Compose with PostgreSQL, FastAPI, and nginx) is described in [DEPLOYMENT.md](DEPLOYMENT.md). Use the backend venv to inspect/validate Compose YAML on this machine since Docker is unavailable, and rebuild the frontend with `npm.cmd run build`; note that the theme bootstrap moved to `frontend/public/theme-init.js` so the production CSP can use strict `script-src 'self'`.
+
 ### E2E smoke test
 
 `scripts/e2e_smoke.py` drives Chromium with Playwright through the real UI: sign in as Admin, create a product, receive stock, write off stock, verify stock and history, then (by default) write off the remainder and archive the product. It expects the backend and frontend to be running and a Python interpreter with Playwright + Chromium installed (the system Python on this machine qualifies; the backend venv does not include Playwright).
@@ -123,7 +127,7 @@ python scripts\e2e_ui_checks.py --base-url http://127.0.0.1:5180
 
 ## 5. Known local notes
 
-- Docker is not installed on this machine; Phase 7 deployment configs will be prepared and verified as far as possible. Installing Docker Desktop additionally requires WSL2 and likely a reboot.
+- Docker is not installed on this machine; Phase 7 deployment configs (Dockerfiles, Compose, nginx, `.env.example`, deployment/backup docs) are prepared and statically validated, but `docker compose config`/`docker compose up --build` must be run on a Docker-capable host. See [DEPLOYMENT.md](DEPLOYMENT.md). Installing Docker Desktop additionally requires WSL2 and likely a reboot.
 - `npm.cmd` is used because PowerShell blocks `npm.ps1`.
 - The free space on drive C is limited; caches were cleaned and the PostgreSQL installer was removed after installation. pgAdmin and Stack Builder were intentionally not installed.
 - PostgreSQL `pg_trgm` is available for optional search indexes.

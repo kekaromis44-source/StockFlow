@@ -155,7 +155,9 @@ Synchronous SQLAlchemy is intentional: inventory changes are transactional and l
 
 ## 11. Deployment
 
-- Docker Compose: PostgreSQL 17, FastAPI backend, nginx serving the built SPA and proxying `/api`.
-- Alembic migrations run before the backend starts.
-- Backend runs as a non-root user with a healthcheck.
+- Docker Compose (`docker-compose.yml`): PostgreSQL 17 with named volume `postgres_data` (no published port), FastAPI backend (internal `expose: 8000`), and nginx `web` serving the built SPA and proxying `/api/` same-origin. Only `web` publishes a host port, bound to `127.0.0.1:8080` by default behind a TLS reverse proxy. See [DEPLOYMENT.md](DEPLOYMENT.md).
+- Backend entrypoint runs `alembic upgrade head` before Uvicorn starts (`RUN_MIGRATIONS=true` by default).
+- Backend runs as a non-root `stockflow` user with a `/health/ready` DB-checking healthcheck; `db` has `pg_isready`; `web` has `/healthz`; Compose startup waits on healthy dependencies.
+- Nginx serves SPA routes via `/index.html` fallback, hashed `/assets/` long-lived caching, no-cache app routes, client/request-ID/proto forwarding to FastAPI, and security headers including HSTS and a strict CSP (`script-src 'self'`, styles allowed inline for Radix/Recharts; theme bootstrap is external `/theme-init.js`).
 - Local development uses native PostgreSQL and two dev servers; Docker is used for deployment packaging and end-to-end verification when available.
+- Backups use `pg_dump -Fc`, `docker compose cp`, and `pg_restore` as documented in the deployment guide; volume-level snapshots require stopping `db`.

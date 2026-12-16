@@ -115,6 +115,8 @@ Verification:
 
 ## Phase 7 — Deployment preparation
 
+Status: complete. Result documented in [PHASE7_REPORT.md](PHASE7_REPORT.md) and [DEPLOYMENT.md](DEPLOYMENT.md). Added backend/frontend Dockerfiles, non-root backend with migration-on-start entrypoint, nginx production config with SPA fallback, `/api/` proxy and strict security headers/CSP, Compose stack with PostgreSQL volume and healthchecks, updated root `.env.example`, and backup/restore documentation. The external theme bootstrap removes the only inline script so `script-src 'self'` works. Production build and FastAPI production settings were verified in Chromium through a local equivalent of the nginx proxy/headers plus both Playwright scripts. Docker is not installed on this machine, so `docker compose config`/`up --build` runtime verification remains a documented follow-up for a Docker-capable host.
+
 Deliverables:
 - Backend and frontend Dockerfiles.
 - `docker-compose.yml` with PostgreSQL, backend, nginx.
@@ -141,7 +143,7 @@ Verification:
 
 ## Current risks
 
-- Docker is not installed; deployment packaging cannot be fully runtime-verified until Phase 7.
+- Docker is not installed; Phase 7 Compose/Docker runtime verification (`docker compose config`, `docker compose up --build`) remains to be run on a Docker-capable host (production build/settings were verified via local preview).
 - The project now lives on `D:\StockFlow` (D: has ~811 GB free); C: still has limited free space (~4 GB), so keep caches lean.
 - Historical inventory value is intentionally not reconstructed; only current value is reported.
 - Report range caps (731 days total, 366 daily points) are enforced by the API; use weekly or monthly grouping for longer periods.

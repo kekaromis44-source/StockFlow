@@ -6,8 +6,8 @@ This file gives coding agents the project map, commands, invariants, and skill r
 
 StockFlow is an inventory management SaaS: React 19 + TypeScript + Vite 8 + Tailwind CSS 4 + shadcn-style Radix + TanStack Query + Recharts frontend, FastAPI + SQLAlchemy 2.0 (sync) + Pydantic 2 + Alembic backend, PostgreSQL 17.
 
-- Phases 1–6 are complete (see `docs/PHASE*_REPORT.md`), plus a skills-based quality pass (`docs/QUALITY_AUDIT.md`) and security review (`docs/SECURITY_REVIEW.md`). Current test suite: 64 backend integration tests (95% coverage) and 46 frontend Vitest/Testing Library tests across 10 files.
-- Product docs live in `docs/` (`ARCHITECTURE.md`, `DATABASE.md`, `DECISIONS.md`, `PLAN.md`, `SETUP.md`).
+- Phases 1–7 are complete (see `docs/PHASE*_REPORT.md`), plus a skills-based quality pass (`docs/QUALITY_AUDIT.md`) and security review (`docs/SECURITY_REVIEW.md`). Current test suite: 64 backend integration tests (95% coverage) and 46 frontend Vitest/Testing Library tests across 10 files. Phase 7 added Docker Compose deployment packaging; Docker is not installed on this machine, so runtime Compose verification remains pending on a Docker-capable host.
+- Product docs live in `docs/` (`ARCHITECTURE.md`, `DATABASE.md`, `DECISIONS.md`, `PLAN.md`, `SETUP.md`, `DEPLOYMENT.md`).
 - Local demo workspace: `Demo Retail`, admin `admin@stockflow.demo` / `AdminPass123!`, viewer `viewer2@stockflow.demo` / `ViewerPass123!`.
 - Test database `stockflow_test` is isolated and truncated before every pytest test. Never run tests against the dev database.
 
@@ -37,6 +37,8 @@ Run from `D:\StockFlow\frontend` (use `npm.cmd`; PowerShell may block `npm.ps1`)
 - Vite proxies `/api` to `http://127.0.0.1:8000` in development. If port 5173 is busy, start Vite on another port **and** add that exact origin to `CORS_ORIGINS` in `backend/.env`; setup/login/accept-invitation/refresh/logout enforce the Origin allow-list.
 - `.env` files hold local secrets, are gitignored, and must never be committed.
 - System Python has Playwright + Chromium installed for E2E scripts; the backend venv may not. Scripts: `scripts/e2e_smoke.py` (full CRUD/stock-in/out smoke with cleanup) and `scripts/e2e_ui_checks.py` (report focus, archived toggle, 320px overflow, ProductPicker keyboard).
+- Production/deployment commands (from repo root, on a Docker-capable host): `docker compose config`, `docker compose up -d --build`, `docker compose ps`, `docker compose logs -f backend`. Root `.env` is created from `.env.example`; see `docs/DEPLOYMENT.md` for secrets, TLS, migrations, backups, and restores.
+- Production build serving: nginx (`frontend/nginx.conf`) serves `frontend/dist` with SPA fallback, `/api/` proxy to `backend:8000`, strict CSP (`script-src 'self'`; theme bootstrap is `frontend/public/theme-init.js`, not inline), and security headers. Keep it that way when editing `index.html`.
 
 ## Code map
 
@@ -57,6 +59,13 @@ Frontend (`frontend/src/`):
 - `services/` — typed API clients; `lib/api-client.ts` handles access token, single-flight refresh, downloads.
 - `hooks/` (including URL state `use-url-params.ts` and `use-search-query.ts`), `lib/`, `types/api.ts`, `styles.css` (design tokens, dark/light themes).
 - Frontend tests live beside their source files as `*.test.ts(x)`, with setup/render helpers in `src/test/` and config in `vitest.config.ts`.
+
+Deployment files (repo root / images):
+
+- `docker-compose.yml` — `db` (PostgreSQL 17, named volume, no published port), `backend` (migration-on-start, internal `expose`, readiness healthcheck), `web` (nginx, loopback bind by default, `/healthz`, depends on backend healthy).
+- `backend/Dockerfile`, `backend/docker-entrypoint.sh` — non-root runtime image; entrypoint runs `alembic upgrade head` then execs Uvicorn.
+- `frontend/Dockerfile`, `frontend/nginx.conf` — multi-stage Node build into nginx; SPA fallback, `/api/` proxy, security headers/CSP.
+- `.env.example` — root Compose template; never commit `.env`.
 
 ## Non-negotiable invariants
 

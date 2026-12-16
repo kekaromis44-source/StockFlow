@@ -2,7 +2,7 @@
 
 StockFlow is a commercial-style inventory management system for small shops, online stores, and local businesses. It combines a React SPA with a FastAPI REST backend and PostgreSQL.
 
-**Status:** Phase 6 complete — StockFlow includes live reports for inventory valuation, stock flow over time, and movement history with date/category/product filters and CSV exports. The React SPA covers auth/setup/invitations, the role-aware app shell, dashboard, products, categories, suppliers, stock movements, alerts, reports, and settings. Phase 6 added frontend component tests, Playwright real-app verification, security review and hardening (Origin checks, API security headers, sanitized errors), URL-persisted list/report state, accessibility/responsive fixes, and invite-revoke confirmation. See [docs/PHASE6_REPORT.md](docs/PHASE6_REPORT.md) and [docs/SECURITY_REVIEW.md](docs/SECURITY_REVIEW.md). Next is Phase 7 deployment preparation.
+**Status:** Phase 7 complete — StockFlow includes live reports for inventory valuation, stock flow over time, and movement history with date/category/product filters and CSV exports. The React SPA covers auth/setup/invitations, the role-aware app shell, dashboard, products, categories, suppliers, stock movements, alerts, reports, and settings. Phase 6 added frontend component tests, Playwright real-app verification, security review and hardening, URL-persisted state, accessibility/responsive fixes, and invite-revoke confirmation. Phase 7 adds Docker Compose deployment packaging: backend/frontend Dockerfiles, migration-on-start, nginx SPA/API proxy with strict security headers, healthchecks, PostgreSQL volume, and backup/restore documentation. See [docs/PHASE7_REPORT.md](docs/PHASE7_REPORT.md) and [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). Docker is not installed on the local machine, so `docker compose up` runtime verification remains to be run on a Docker-capable host.
 
 ## Stack
 
@@ -13,6 +13,7 @@ StockFlow is a commercial-style inventory management system for small shops, onl
 | Database | PostgreSQL 17 |
 | Auth | Argon2id, short-lived JWT access token in memory, opaque HttpOnly refresh cookie |
 | Testing | pytest + real PostgreSQL (64 integration tests, 95% coverage), Vitest + Testing Library (46 frontend tests), Python Playwright E2E scripts |
+| Deployment | Docker Compose: PostgreSQL 17 + FastAPI + nginx (production SPA + `/api` proxy) |
 
 ## Roles
 
@@ -27,7 +28,9 @@ The backend enforces every permission and scopes every query to the current user
 ```
 backend/          FastAPI application, models, services, Alembic, tests
 frontend/         React SPA
-docs/             Architecture, database, decisions, plan
+docs/             Architecture, database, decisions, plan, deployment
+scripts/          Playwright E2E verification scripts
+docker-compose.yml  PostgreSQL + backend + nginx stack
 .env.example      Deployment/Compose variables
 ```
 
@@ -35,6 +38,7 @@ docs/             Architecture, database, decisions, plan
 
 - [Agent guide (AGENTS.md)](AGENTS.md)
 - [Local setup](docs/SETUP.md)
+- [Deployment guide](docs/DEPLOYMENT.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Database design](docs/DATABASE.md)
 - [Implementation plan](docs/PLAN.md)
@@ -45,6 +49,7 @@ docs/             Architecture, database, decisions, plan
 - [Phase 4 report](docs/PHASE4_REPORT.md)
 - [Phase 5 report](docs/PHASE5_REPORT.md)
 - [Phase 6 report](docs/PHASE6_REPORT.md)
+- [Phase 7 report](docs/PHASE7_REPORT.md)
 - [Security review](docs/SECURITY_REVIEW.md)
 - [Skills-based quality audit](docs/QUALITY_AUDIT.md)
 
@@ -57,6 +62,8 @@ docs/             Architecture, database, decisions, plan
 - Frontend: `tsc --noEmit`, ESLint, **46 Vitest tests**, and production build pass with React 19, Vite 8, Tailwind CSS 4, and TypeScript 5.9.3; `npm audit --omit=dev` reports 0 vulnerabilities.
 - Browser verification covered setup, login/logout, dashboard, products, stock movements, alerts, search, invitations, reports, settings, role restrictions, light/dark themes, URL state persistence, and coarse-pointer touch targets.
 - Playwright E2E scripts pass against the real backend/PostgreSQL: `scripts/e2e_smoke.py` (login → product → report freshness → stock in → invalid stock-out blocked → stock out → cleanup/archive) and `scripts/e2e_ui_checks.py` (search focus, archived toggle, 320px overflow, ProductPicker keyboard).
+- Production build and FastAPI production settings verified in Chromium through a local server matching the nginx SPA fallback, `/api/` proxy, security headers, and strict CSP; both Playwright scripts pass against it.
+- Docker is not installed on this machine; Dockerfiles, Compose stack, and nginx config were statically validated and documented, but `docker compose up --build` runtime verification remains for a Docker-capable host.
 
 ## Frontend (Phase 4–5)
 
