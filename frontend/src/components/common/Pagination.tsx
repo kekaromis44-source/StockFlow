@@ -29,7 +29,7 @@ export function Pagination({ page, pages, total, pageSize, onPageChange }: Pagin
           type="button"
           variant="outline"
           size="icon-sm"
-          className="size-10 sm:size-8"
+          className="size-11 sm:size-9"
           aria-label="Previous page"
           disabled={page <= 1}
           onClick={() => onPageChange(page - 1)}
@@ -40,7 +40,7 @@ export function Pagination({ page, pages, total, pageSize, onPageChange }: Pagin
           type="button"
           variant="outline"
           size="icon-sm"
-          className="size-10 sm:size-8"
+          className="size-11 sm:size-9"
           aria-label="Next page"
           disabled={page >= pages}
           onClick={() => onPageChange(page + 1)}

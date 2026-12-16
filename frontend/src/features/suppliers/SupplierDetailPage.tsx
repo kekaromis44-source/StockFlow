@@ -27,6 +27,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SupplierFormDialog } from "@/features/suppliers/SupplierFormDialog";
 import { useAuth } from "@/hooks/use-auth";
+import { parsePage, useUrlParams } from "@/hooks/use-url-params";
 import { errorMessage } from "@/lib/api-client";
 import { formatDateTime, formatMoney, formatNumber } from "@/lib/format";
 import { invalidateInventory } from "@/lib/invalidate";
@@ -36,6 +37,7 @@ import { suppliersApi } from "@/services/suppliers";
 import type { Product, StockMovement } from "@/types/api";
 
 const PAGE_SIZE = 5;
+const SUPPLIER_DETAIL_DEFAULTS = { products_page: "1", stock_ins_page: "1" };
 
 export function SupplierDetailPage() {
   const { supplierId } = useParams<{ supplierId: string }>();
@@ -46,8 +48,9 @@ export function SupplierDetailPage() {
   const currency = user?.currency ?? "USD";
 
   const [editOpen, setEditOpen] = useState(false);
-  const [productPage, setProductPage] = useState(1);
-  const [stockInPage, setStockInPage] = useState(1);
+  const [params, setParams] = useUrlParams(SUPPLIER_DETAIL_DEFAULTS);
+  const productPage = parsePage(params.products_page);
+  const stockInPage = parsePage(params.stock_ins_page);
 
   const supplierQuery = useQuery({
     queryKey: ["supplier", supplierId],
@@ -305,6 +308,7 @@ export function SupplierDetailPage() {
                 columns={productColumns}
                 data={productsQuery.data?.items ?? []}
                 getRowKey={(product) => product.id}
+                ariaLabel="Supplier products table"
                 loading={productsQuery.isLoading}
                 empty={
                   <EmptyState
@@ -327,7 +331,9 @@ export function SupplierDetailPage() {
                   pages={productsQuery.data.pages}
                   total={productsQuery.data.total}
                   pageSize={productsQuery.data.page_size}
-                  onPageChange={setProductPage}
+                  onPageChange={(nextPage) =>
+                    setParams({ products_page: String(nextPage) })
+                  }
                 />
               ) : null}
             </>
@@ -351,6 +357,7 @@ export function SupplierDetailPage() {
                 columns={stockInColumns}
                 data={stockInsQuery.data?.items ?? []}
                 getRowKey={(movement) => movement.id}
+                ariaLabel="Supplier stock-in history table"
                 loading={stockInsQuery.isLoading}
                 empty={
                   <EmptyState
@@ -366,7 +373,9 @@ export function SupplierDetailPage() {
                   pages={stockInsQuery.data.pages}
                   total={stockInsQuery.data.total}
                   pageSize={stockInsQuery.data.page_size}
-                  onPageChange={setStockInPage}
+                  onPageChange={(nextPage) =>
+                    setParams({ stock_ins_page: String(nextPage) })
+                  }
                 />
               ) : null}
             </>

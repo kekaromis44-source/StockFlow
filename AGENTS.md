@@ -6,7 +6,7 @@ This file gives coding agents the project map, commands, invariants, and skill r
 
 StockFlow is an inventory management SaaS: React 19 + TypeScript + Vite 8 + Tailwind CSS 4 + shadcn-style Radix + TanStack Query + Recharts frontend, FastAPI + SQLAlchemy 2.0 (sync) + Pydantic 2 + Alembic backend, PostgreSQL 17.
 
-- Phases 1–5 are complete (see `docs/PHASE*_REPORT.md`), followed by a skills-based quality pass (`docs/QUALITY_AUDIT.md`). Current test suite: 56 backend integration tests, ~95% coverage.
+- Phases 1–6 are complete (see `docs/PHASE*_REPORT.md`), plus a skills-based quality pass (`docs/QUALITY_AUDIT.md`) and security review (`docs/SECURITY_REVIEW.md`). Current test suite: 64 backend integration tests (95% coverage) and 46 frontend Vitest/Testing Library tests across 10 files.
 - Product docs live in `docs/` (`ARCHITECTURE.md`, `DATABASE.md`, `DECISIONS.md`, `PLAN.md`, `SETUP.md`).
 - Local demo workspace: `Demo Retail`, admin `admin@stockflow.demo` / `AdminPass123!`, viewer `viewer2@stockflow.demo` / `ViewerPass123!`.
 - Test database `stockflow_test` is isolated and truncated before every pytest test. Never run tests against the dev database.
@@ -29,11 +29,12 @@ Run from `D:\StockFlow\frontend` (use `npm.cmd`; PowerShell may block `npm.ps1`)
 ```powershell
 & "C:\Program Files\nodejs\npm.cmd" run typecheck
 & "C:\Program Files\nodejs\npm.cmd" run lint
+& "C:\Program Files\nodejs\npm.cmd" test
 & "C:\Program Files\nodejs\npm.cmd" run build
 & "C:\Program Files\nodejs\npm.cmd" run dev
 ```
 
-- Vite proxies `/api` to `http://127.0.0.1:8000` in development. If port 5173 is busy, start Vite on another port **and** add that exact origin to `CORS_ORIGINS` in `backend/.env`; refresh/logout enforce the Origin allow-list.
+- Vite proxies `/api` to `http://127.0.0.1:8000` in development. If port 5173 is busy, start Vite on another port **and** add that exact origin to `CORS_ORIGINS` in `backend/.env`; setup/login/accept-invitation/refresh/logout enforce the Origin allow-list.
 - `.env` files hold local secrets, are gitignored, and must never be committed.
 - System Python has Playwright + Chromium installed for E2E scripts; the backend venv may not. Scripts: `scripts/e2e_smoke.py` (full CRUD/stock-in/out smoke with cleanup) and `scripts/e2e_ui_checks.py` (report focus, archived toggle, 320px overflow, ProductPicker keyboard).
 
@@ -46,7 +47,7 @@ Backend (`backend/app/`):
 - `repositories/` — SQLAlchemy queries and aggregates (`stock_queries.py`, `report_queries.py`, `dashboard_queries.py`, ...).
 - `models/` — SQLAlchemy models and enums; `schemas/` — Pydantic request/response models.
 - `core/` — config, security, cookies, errors, pagination, dates, validators.
-- `tests/` — pytest integration tests using real PostgreSQL fixtures in `tests/conftest.py` and helpers in `tests/helpers.py`.
+- `tests/` — pytest integration tests using real PostgreSQL fixtures in `tests/conftest.py` and helpers in `tests/helpers.py`; `test_security.py` covers headers, CORS, Origin checks, JWT validation, and error sanitization.
 
 Frontend (`frontend/src/`):
 
@@ -54,7 +55,8 @@ Frontend (`frontend/src/`):
 - `features/<domain>/` — pages, dialogs, forms (dashboard, products, categories, suppliers, stock-movements, alerts, reports, settings, auth).
 - `components/ui/` — shadcn-style primitives; `components/common/` — shared DataTable, Pagination, dialogs, states, Money, StatusBadge.
 - `services/` — typed API clients; `lib/api-client.ts` handles access token, single-flight refresh, downloads.
-- `hooks/`, `lib/`, `types/api.ts`, `styles.css` (design tokens, dark/light themes).
+- `hooks/` (including URL state `use-url-params.ts` and `use-search-query.ts`), `lib/`, `types/api.ts`, `styles.css` (design tokens, dark/light themes).
+- Frontend tests live beside their source files as `*.test.ts(x)`, with setup/render helpers in `src/test/` and config in `vitest.config.ts`.
 
 ## Non-negotiable invariants
 

@@ -38,6 +38,7 @@ import {
 } from "@/components/ui/select";
 import { useAuth } from "@/hooks/use-auth";
 import { useSearchQuery } from "@/hooks/use-search-query";
+import { parsePage, pickOption, useUrlParams } from "@/hooks/use-url-params";
 import { errorMessage } from "@/lib/api-client";
 import { formatDate, formatDateTime, formatNumber } from "@/lib/format";
 import { applyServerErrors } from "@/lib/forms";
@@ -57,6 +58,8 @@ const SORT_OPTIONS = [
 ] as const;
 
 type SortValue = (typeof SORT_OPTIONS)[number]["value"];
+const SORT_VALUES = SORT_OPTIONS.map((option) => option.value) as readonly SortValue[];
+const CATEGORY_DEFAULTS = { sort: "name:asc", page: "1" };
 
 const categorySchema = z.object({
   name: z.string().trim().min(1, "Name is required").max(80, "Use at most 80 characters"),
@@ -81,15 +84,12 @@ export function CategoriesPage() {
   const manage = canManage(user?.role);
   const { value: q, input: searchInput, setInput: setSearchInput } = useSearchQuery();
 
-  const [page, setPage] = useState(1);
-  const [sort, setSort] = useState<SortValue>("name:asc");
+  const [params, setParams] = useUrlParams(CATEGORY_DEFAULTS);
+  const page = parsePage(params.page);
+  const sort = pickOption(params.sort, SORT_VALUES, "name:asc");
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Category | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Category | null>(null);
-
-  useEffect(() => {
-    setPage(1);
-  }, [q]);
 
   const sortParams = splitSort(sort);
   const categoriesQuery = useQuery({
@@ -218,7 +218,10 @@ export function CategoriesPage() {
           />
         </div>
         <div className="sm:ml-auto">
-          <Select value={sort} onValueChange={(value) => setSort(value as SortValue)}>
+          <Select
+            value={sort}
+            onValueChange={(value) => setParams({ sort: value, page: "1" })}
+          >
             <SelectTrigger className="w-full sm:w-[210px]" aria-label="Sort categories">
               <SelectValue placeholder="Sort" />
             </SelectTrigger>
@@ -245,6 +248,7 @@ export function CategoriesPage() {
             columns={columns}
             data={categoriesQuery.data?.items ?? []}
             getRowKey={(category) => category.id}
+            ariaLabel="Categories table"
             loading={categoriesQuery.isLoading}
             empty={
               <EmptyState
@@ -276,7 +280,7 @@ export function CategoriesPage() {
               pages={categoriesQuery.data.pages}
               total={categoriesQuery.data.total}
               pageSize={categoriesQuery.data.page_size}
-              onPageChange={setPage}
+              onPageChange={(nextPage) => setParams({ page: String(nextPage) })}
             />
           ) : null}
         </>

@@ -2,7 +2,7 @@
 
 StockFlow is a commercial-style inventory management system for small shops, online stores, and local businesses. It combines a React SPA with a FastAPI REST backend and PostgreSQL.
 
-**Status:** Phase 5 complete, plus a skills-based quality pass — StockFlow includes live reports for inventory valuation, stock flow over time, and movement history with date/category/product filters and CSV exports. The React SPA covers auth/setup/invitations, the role-aware app shell, dashboard, products, categories, suppliers, stock movements, alerts, reports, and settings. The quality pass added `AGENTS.md` skill routing, Playwright E2E checks, report/tenancy test coverage, accessibility/contrast/mobile fixes, and report cache/state fixes. Remaining Phase 6 work (component tests, full audit backlog) is tracked in [docs/QUALITY_AUDIT.md](docs/QUALITY_AUDIT.md).
+**Status:** Phase 6 complete — StockFlow includes live reports for inventory valuation, stock flow over time, and movement history with date/category/product filters and CSV exports. The React SPA covers auth/setup/invitations, the role-aware app shell, dashboard, products, categories, suppliers, stock movements, alerts, reports, and settings. Phase 6 added frontend component tests, Playwright real-app verification, security review and hardening (Origin checks, API security headers, sanitized errors), URL-persisted list/report state, accessibility/responsive fixes, and invite-revoke confirmation. See [docs/PHASE6_REPORT.md](docs/PHASE6_REPORT.md) and [docs/SECURITY_REVIEW.md](docs/SECURITY_REVIEW.md). Next is Phase 7 deployment preparation.
 
 ## Stack
 
@@ -12,7 +12,7 @@ StockFlow is a commercial-style inventory management system for small shops, onl
 | Backend | Python 3.13, FastAPI, SQLAlchemy 2.0 (sync), Pydantic 2, Alembic |
 | Database | PostgreSQL 17 |
 | Auth | Argon2id, short-lived JWT access token in memory, opaque HttpOnly refresh cookie |
-| Testing | pytest + real PostgreSQL (56 integration tests), Python Playwright E2E scripts; Vitest/component tests planned for Phase 6 |
+| Testing | pytest + real PostgreSQL (64 integration tests, 95% coverage), Vitest + Testing Library (46 frontend tests), Python Playwright E2E scripts |
 
 ## Roles
 
@@ -44,16 +44,18 @@ docs/             Architecture, database, decisions, plan
 - [Phase 3 report](docs/PHASE3_REPORT.md)
 - [Phase 4 report](docs/PHASE4_REPORT.md)
 - [Phase 5 report](docs/PHASE5_REPORT.md)
+- [Phase 6 report](docs/PHASE6_REPORT.md)
+- [Security review](docs/SECURITY_REVIEW.md)
 - [Skills-based quality audit](docs/QUALITY_AUDIT.md)
 
 ## Verified local environment
 
 - Python 3.13.17, PostgreSQL 17.12, Node.js 24.22.1, npm 11.19.1
 - Local databases `stockflow` and `stockflow_test` are created and reachable through SQLAlchemy.
-- Backend dependencies are installed in `backend/.venv`; `ruff`, `mypy`, and **56 backend tests** pass (95% coverage).
+- Backend dependencies are installed in `backend/.venv`; `ruff`, `mypy`, and **64 backend tests** pass (95% coverage).
 - Alembic initial schema is applied; `alembic check` reports no drift.
-- Frontend: `tsc --noEmit`, ESLint, and production build pass with React 19, Vite 8, Tailwind CSS 4, and TypeScript 5.9.3.
-- Manual browser verification covered setup, login/logout, dashboard, products, stock movements, alerts, search, invitations, reports, role restrictions, and light/dark themes.
+- Frontend: `tsc --noEmit`, ESLint, **46 Vitest tests**, and production build pass with React 19, Vite 8, Tailwind CSS 4, and TypeScript 5.9.3; `npm audit --omit=dev` reports 0 vulnerabilities.
+- Browser verification covered setup, login/logout, dashboard, products, stock movements, alerts, search, invitations, reports, settings, role restrictions, light/dark themes, URL state persistence, and coarse-pointer touch targets.
 - Playwright E2E scripts pass against the real backend/PostgreSQL: `scripts/e2e_smoke.py` (login → product → report freshness → stock in → invalid stock-out blocked → stock out → cleanup/archive) and `scripts/e2e_ui_checks.py` (search focus, archived toggle, 320px overflow, ProductPicker keyboard).
 
 ## Frontend (Phase 4–5)

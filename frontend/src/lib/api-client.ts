@@ -105,7 +105,11 @@ async function refreshAccessToken(): Promise<string | null> {
           credentials: "include",
           headers: { Accept: "application/json" },
         });
-        if (!response.ok) return null;
+        if (!response.ok) {
+          // Drain the error body so the browser can complete the request cleanly.
+          await response.text().catch(() => undefined);
+          return null;
+        }
         const data = (await response.json()) as TokenResponse;
         accessToken = data.access_token;
         return accessToken;

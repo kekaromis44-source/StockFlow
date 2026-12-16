@@ -50,6 +50,7 @@ import {
 } from "@/features/reports/shared";
 import { useAuth } from "@/hooks/use-auth";
 import { useCategoryOptions } from "@/hooks/use-options";
+import { pickOption, useUrlParams } from "@/hooks/use-url-params";
 import { errorMessage, triggerBlobDownload } from "@/lib/api-client";
 import {
   formatNumber,
@@ -58,6 +59,16 @@ import {
 import { cn } from "@/lib/utils";
 import { reportsApi } from "@/services/reports";
 import type { ReportInterval } from "@/types/api";
+
+const STOCK_FLOW_DEFAULTS = {
+  date_from: "",
+  date_to: "",
+  interval: "day",
+  category_id: "",
+  product_id: "",
+};
+
+const INTERVAL_VALUES = ["day", "week", "month"] as const;
 
 function isoDate(date: Date, timezone: string): string {
   const parts = new Intl.DateTimeFormat("en-US", {
@@ -96,13 +107,14 @@ export function StockFlowReportTab() {
   const timezone = user?.timezone ?? "UTC";
   const categoriesQuery = useCategoryOptions();
   const [defaultRange] = useState(() => initialRange(30, timezone));
-
-  const [dateFrom, setDateFrom] = useState(defaultRange.from);
-  const [dateTo, setDateTo] = useState(defaultRange.to);
-  const [interval, setInterval] = useState<ReportInterval>("day");
-  const [categoryId, setCategoryId] = useState("");
-  const [productId, setProductId] = useState("");
+  const [params, setParams] = useUrlParams(STOCK_FLOW_DEFAULTS);
   const [exporting, setExporting] = useState(false);
+
+  const dateFrom = params.date_from || defaultRange.from;
+  const dateTo = params.date_to || defaultRange.to;
+  const interval: ReportInterval = pickOption(params.interval, INTERVAL_VALUES, "day");
+  const categoryId = params.category_id;
+  const productId = params.product_id;
 
   const filters = {
     date_from: dateFrom || undefined,
@@ -132,11 +144,13 @@ export function StockFlowReportTab() {
   };
 
   const clearFilters = () => {
-    setDateFrom(defaultRange.from);
-    setDateTo(defaultRange.to);
-    setInterval("day");
-    setCategoryId("");
-    setProductId("");
+    setParams({
+      date_from: "",
+      date_to: "",
+      interval: "day",
+      category_id: "",
+      product_id: "",
+    });
   };
 
   const hasFilters =
@@ -153,10 +167,10 @@ export function StockFlowReportTab() {
           <DateRangeFields
             from={dateFrom}
             to={dateTo}
-            onFromChange={setDateFrom}
-            onToChange={setDateTo}
+            onFromChange={(value) => setParams({ date_from: value })}
+            onToChange={(value) => setParams({ date_to: value })}
           />
-          <Select value={interval} onValueChange={(value) => setInterval(value as ReportInterval)}>
+          <Select value={interval} onValueChange={(value) => setParams({ interval: value })}>
             <SelectTrigger className="w-[140px]" aria-label="Group stock flow by">
               <SelectValue placeholder="Interval" />
             </SelectTrigger>
@@ -168,7 +182,9 @@ export function StockFlowReportTab() {
           </Select>
           <Select
             value={categoryId || "all"}
-            onValueChange={(value) => setCategoryId(value === "all" ? "" : value)}
+            onValueChange={(value) =>
+              setParams({ category_id: value === "all" ? "" : value })
+            }
           >
             <SelectTrigger className="w-[170px]" aria-label="Filter stock flow by category">
               <SelectValue placeholder="Category" />
@@ -182,7 +198,10 @@ export function StockFlowReportTab() {
               ))}
             </SelectContent>
           </Select>
-          <ClearableProductPicker value={productId} onChange={setProductId} />
+          <ClearableProductPicker
+            value={productId}
+            onChange={(value) => setParams({ product_id: value })}
+          />
           {hasFilters ? (
             <Button type="button" variant="ghost" size="sm" onClick={clearFilters}>
               Clear filters

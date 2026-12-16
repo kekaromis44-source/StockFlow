@@ -398,6 +398,7 @@ export function ProductDetailPage() {
                 columns={historyColumns}
                 data={historyQuery.data?.items ?? []}
                 getRowKey={(movement) => movement.id}
+                ariaLabel="Product movement history table"
                 loading={historyQuery.isLoading}
                 empty={
                   <EmptyState

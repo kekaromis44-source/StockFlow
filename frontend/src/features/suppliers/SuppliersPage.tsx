@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { MoreHorizontal, Pencil, Plus, Search, Trash2, Truck } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -27,6 +27,7 @@ import {
 import { SupplierFormDialog } from "@/features/suppliers/SupplierFormDialog";
 import { useAuth } from "@/hooks/use-auth";
 import { useSearchQuery } from "@/hooks/use-search-query";
+import { parsePage, pickOption, useUrlParams } from "@/hooks/use-url-params";
 import { errorMessage } from "@/lib/api-client";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { invalidateInventory } from "@/lib/invalidate";
@@ -44,6 +45,8 @@ const SORT_OPTIONS = [
 ] as const;
 
 type SortValue = (typeof SORT_OPTIONS)[number]["value"];
+const SORT_VALUES = SORT_OPTIONS.map((option) => option.value) as readonly SortValue[];
+const SUPPLIER_DEFAULTS = { sort: "company_name:asc", page: "1" };
 
 function splitSort(value: SortValue): {
   sort_by: "company_name" | "product_count" | "created_at";
@@ -62,15 +65,12 @@ export function SuppliersPage() {
   const manage = canManage(user?.role);
   const { value: q, input: searchInput, setInput: setSearchInput } = useSearchQuery();
 
-  const [page, setPage] = useState(1);
-  const [sort, setSort] = useState<SortValue>("company_name:asc");
+  const [params, setParams] = useUrlParams(SUPPLIER_DEFAULTS);
+  const page = parsePage(params.page);
+  const sort = pickOption(params.sort, SORT_VALUES, "company_name:asc");
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Supplier | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Supplier | null>(null);
-
-  useEffect(() => {
-    setPage(1);
-  }, [q]);
 
   const sortParams = splitSort(sort);
   const suppliersQuery = useQuery({
@@ -213,7 +213,10 @@ export function SuppliersPage() {
           />
         </div>
         <div className="sm:ml-auto">
-          <Select value={sort} onValueChange={(value) => setSort(value as SortValue)}>
+          <Select
+            value={sort}
+            onValueChange={(value) => setParams({ sort: value, page: "1" })}
+          >
             <SelectTrigger className="w-full sm:w-[200px]" aria-label="Sort suppliers">
               <SelectValue placeholder="Sort" />
             </SelectTrigger>
@@ -240,6 +243,7 @@ export function SuppliersPage() {
             columns={columns}
             data={suppliersQuery.data?.items ?? []}
             getRowKey={(supplier) => supplier.id}
+            ariaLabel="Suppliers table"
             loading={suppliersQuery.isLoading}
             empty={
               <EmptyState
@@ -278,7 +282,7 @@ export function SuppliersPage() {
               pages={suppliersQuery.data.pages}
               total={suppliersQuery.data.total}
               pageSize={suppliersQuery.data.page_size}
-              onPageChange={setPage}
+              onPageChange={(nextPage) => setParams({ page: String(nextPage) })}
             />
           ) : null}
         </>

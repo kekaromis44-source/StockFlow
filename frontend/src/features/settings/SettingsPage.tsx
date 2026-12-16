@@ -50,6 +50,7 @@ import {
 import { useAuth } from "@/hooks/use-auth";
 import { useSearchQuery } from "@/hooks/use-search-query";
 import { useTheme, type Theme } from "@/hooks/use-theme";
+import { parsePage, pickOption, useUrlParams } from "@/hooks/use-url-params";
 import { errorMessage } from "@/lib/api-client";
 import { formatDateTime, initials, roleLabel } from "@/lib/format";
 import { applyServerErrors } from "@/lib/forms";
@@ -62,6 +63,22 @@ import { usersApi } from "@/services/users";
 import type { Invitation, Role, UserSummary } from "@/types/api";
 
 const USERS_PAGE_SIZE = 8;
+
+const SETTINGS_TABS = ["profile", "organization", "team", "appearance"] as const;
+const SETTINGS_TAB_DEFAULTS = { tab: "profile" };
+const TEAM_PAGE_DEFAULTS = { page: "1" };
+
+function supportedIntlValues(kind: "currency" | "timeZone"): string[] {
+  const intl = Intl as unknown as { supportedValuesOf?: (key: string) => string[] };
+  try {
+    return intl.supportedValuesOf?.(kind) ?? [];
+  } catch {
+    return [];
+  }
+}
+
+const CURRENCY_OPTIONS = supportedIntlValues("currency");
+const TIMEZONE_OPTIONS = supportedIntlValues("timeZone");
 
 const organizationSchema = z.object({
   name: z.string().trim().min(1, "Organization name is required").max(120),
@@ -96,13 +113,14 @@ const THEME_OPTIONS: {
 export function SettingsPage() {
   const { user } = useAuth();
   const admin = isAdmin(user?.role);
-  const [tab, setTab] = useState("profile");
+  const [params, setParams] = useUrlParams(SETTINGS_TAB_DEFAULTS);
+  const allowedTabs: readonly string[] = admin ? SETTINGS_TABS : ["profile", "appearance"];
+  const requestedTab = pickOption(params.tab, SETTINGS_TABS, "profile");
+  const tab = allowedTabs.includes(requestedTab) ? requestedTab : "profile";
 
   useEffect(() => {
-    if (!admin && (tab === "team" || tab === "organization")) {
-      setTab("profile");
-    }
-  }, [admin, tab]);
+    if (params.tab !== tab) setParams({ tab });
+  }, [params.tab, setParams, tab]);
 
   return (
     <div className="space-y-6">
@@ -111,7 +129,7 @@ export function SettingsPage() {
         description="Manage your account, workspace, team, and appearance."
       />
 
-      <Tabs value={tab} onValueChange={setTab}>
+      <Tabs value={tab} onValueChange={(value) => setParams({ tab: value })}>
         <TabsList className="w-full justify-start overflow-x-auto sm:w-fit">
           <TabsTrigger value="profile">Profile</TabsTrigger>
           {admin ? <TabsTrigger value="organization">Organization</TabsTrigger> : null}
@@ -371,11 +389,12 @@ function OrganizationSection() {
               label="Currency"
               htmlFor="org-currency"
               error={errors.currency?.message}
-              hint="3-letter ISO code, e.g. USD or EUR."
+              hint="3-letter ISO code. Pick a suggestion or type one."
               required
             >
               <Input
                 id="org-currency"
+                list="currency-options"
                 maxLength={3}
                 className="uppercase"
                 aria-invalid={Boolean(errors.currency)}
@@ -386,16 +405,27 @@ function OrganizationSection() {
               label="Timezone"
               htmlFor="org-timezone"
               error={errors.timezone?.message}
-              hint="IANA name, e.g. UTC or Europe/Moscow."
+              hint="IANA name. Pick a suggestion or type one."
               required
             >
               <Input
                 id="org-timezone"
+                list="timezone-options"
                 aria-invalid={Boolean(errors.timezone)}
                 {...register("timezone")}
               />
             </FormField>
           </div>
+          <datalist id="currency-options">
+            {CURRENCY_OPTIONS.map((currency) => (
+              <option key={currency} value={currency} />
+            ))}
+          </datalist>
+          <datalist id="timezone-options">
+            {TIMEZONE_OPTIONS.map((timezone) => (
+              <option key={timezone} value={timezone} />
+            ))}
+          </datalist>
           <div className="flex justify-end">
             <Button type="submit" disabled={mutation.isPending}>
               {mutation.isPending ? <Loader2 className="animate-spin" /> : null}
@@ -412,14 +442,12 @@ function TeamSection() {
   const { user: currentUser, refreshUser } = useAuth();
   const queryClient = useQueryClient();
   const { value: q, input: searchInput, setInput: setSearchInput } = useSearchQuery();
+  const [pageParams, setPageParams] = useUrlParams(TEAM_PAGE_DEFAULTS);
+  const page = parsePage(pageParams.page);
 
-  const [page, setPage] = useState(1);
   const [deactivateTarget, setDeactivateTarget] = useState<UserSummary | null>(null);
+  const [revokeTarget, setRevokeTarget] = useState<Invitation | null>(null);
   const [createdInvitation, setCreatedInvitation] = useState<Invitation | null>(null);
-
-  useEffect(() => {
-    setPage(1);
-  }, [q]);
 
   const usersQuery = useQuery({
     queryKey: ["users", { page, q }],
@@ -541,7 +569,7 @@ function TeamSection() {
           }
           disabled={updateUserMutation.isPending}
         >
-          <SelectTrigger className="h-8 w-[130px]" aria-label={`Role for ${member.full_name}`}>
+          <SelectTrigger className="w-[130px]" aria-label={`Role for ${member.full_name}`}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -634,7 +662,7 @@ function TeamSection() {
           type="button"
           variant="ghost"
           size="sm"
-          onClick={() => revokeMutation.mutate(invitation.id)}
+          onClick={() => setRevokeTarget(invitation)}
           disabled={revokeMutation.isPending}
         >
           Revoke
@@ -675,6 +703,7 @@ function TeamSection() {
                 columns={userColumns}
                 data={usersQuery.data?.items ?? []}
                 getRowKey={(member) => member.id}
+                ariaLabel="Team members table"
                 loading={usersQuery.isLoading}
                 empty={
                   <EmptyState
@@ -690,7 +719,7 @@ function TeamSection() {
                   pages={usersQuery.data.pages}
                   total={usersQuery.data.total}
                   pageSize={usersQuery.data.page_size}
-                  onPageChange={setPage}
+                  onPageChange={(nextPage) => setPageParams({ page: String(nextPage) })}
                 />
               ) : null}
             </>
@@ -791,6 +820,7 @@ function TeamSection() {
                 columns={invitationColumns}
                 data={invitationsQuery.data?.items ?? []}
                 getRowKey={(invitation) => invitation.id}
+                ariaLabel="Pending invitations table"
                 loading={invitationsQuery.isLoading}
                 empty={
                   <EmptyState
@@ -804,6 +834,27 @@ function TeamSection() {
           </CardContent>
         </Card>
       </div>
+
+      <ConfirmDialog
+        open={Boolean(revokeTarget)}
+        onOpenChange={(open) => {
+          if (!open) setRevokeTarget(null);
+        }}
+        title="Revoke invitation?"
+        description={
+          revokeTarget
+            ? `The invite link for ${revokeTarget.email} will stop working immediately. You can create a new invitation later.`
+            : ""
+        }
+        confirmLabel="Revoke invitation"
+        isPending={revokeMutation.isPending}
+        onConfirm={() => {
+          if (!revokeTarget) return;
+          revokeMutation.mutate(revokeTarget.id, {
+            onSettled: () => setRevokeTarget(null),
+          });
+        }}
+      />
 
       <ConfirmDialog
         open={Boolean(deactivateTarget)}

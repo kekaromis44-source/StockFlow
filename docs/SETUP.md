@@ -53,7 +53,7 @@ Run quality checks:
 .\.venv\Scripts\python.exe -m pytest
 ```
 
-The suite covers auth/roles, invitations, categories, suppliers, products, stock movements and concurrency, CSV import/export, dashboard, alerts, and reports. It runs against `stockflow_test`; the test session applies Alembic migrations and truncates tables before each test.
+The suite covers auth/roles, invitations, categories, suppliers, products, stock movements and concurrency, CSV import/export, dashboard, alerts, reports, and security (headers, HSTS, CORS, Origin/CSRF checks, JWT validation, error sanitization, cookie flags). It runs against `stockflow_test`; the test session applies Alembic migrations and truncates tables before each test. Current suite: 64 tests at 95% coverage.
 
 Run the API dev server:
 
@@ -71,7 +71,7 @@ Run migrations:
 .\.venv\Scripts\python.exe -m alembic check
 ```
 
-Tests run against `stockflow_test` (configured through `TEST_DATABASE_URL` in `.env`). The test session applies Alembic migrations and truncates tables before each test. Current suite: 56 tests, including a concurrent stock-out test, report totals/export checks, timezone bucketing, and cross-organization isolation.
+Tests run against `stockflow_test` (configured through `TEST_DATABASE_URL` in `.env`). The test session applies Alembic migrations and truncates tables before each test. Current suite: 64 tests, including a concurrent stock-out test, report totals/export checks, timezone bucketing, cross-organization isolation, and security header/origin/error-sanitization coverage. TestClient uses `httpx2` (dev dependency) to avoid the Starlette deprecation warning.
 
 ## 3. Frontend
 
@@ -80,13 +80,16 @@ cd frontend
 npm.cmd install
 Copy-Item .env.example .env   # only if frontend/.env does not exist
 npm.cmd run typecheck
+npm.cmd run lint
+npm.cmd test                  # Vitest + Testing Library (46 tests, 10 files)
+npm.cmd run test:watch
 npm.cmd run build
 npm.cmd run dev               # http://localhost:5173
 ```
 
 Vite proxies `/api` to `http://127.0.0.1:8000` in development. `VITE_API_URL=/api/v1` is used by the frontend. The UI uses React 19, Tailwind CSS 4, shadcn-style Radix components, React Router 7, TanStack Query 5, React Hook Form + Zod, and Recharts. TypeScript is pinned to 5.9.3 because `typescript-eslint` 8.x does not yet support TypeScript 7.
 
-If port 5173 is already in use, start Vite on another port and add that exact origin to `CORS_ORIGINS` in `backend/.env` (for example `http://localhost:5180`). Login itself works through the Vite proxy, but refresh and logout enforce the Origin allow-list, so an unlisted origin cannot restore the session after a reload.
+If port 5173 is already in use, start Vite on another port and add that exact origin to `CORS_ORIGINS` in `backend/.env` (for example `http://localhost:5180`). All cookie-setting auth endpoints (setup, login, accept-invitation, refresh, logout) enforce the Origin allow-list, so an unlisted origin cannot establish or restore a session.
 
 ### E2E smoke test
 

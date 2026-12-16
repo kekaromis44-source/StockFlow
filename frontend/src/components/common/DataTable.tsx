@@ -26,6 +26,7 @@ interface DataTableProps<T> {
   skeletonRows?: number;
   empty?: ReactNode;
   rowClassName?: (row: T) => string;
+  ariaLabel?: string;
 }
 
 export function DataTable<T>({
@@ -36,6 +37,7 @@ export function DataTable<T>({
   skeletonRows = 6,
   empty,
   rowClassName,
+  ariaLabel = "Data table",
 }: DataTableProps<T>) {
   return (
     <div
@@ -45,50 +47,57 @@ export function DataTable<T>({
       <div role="status" aria-live="polite" className="sr-only">
         {loading ? "Loading data…" : ""}
       </div>
-      <Table>
-        <TableHeader>
-          <TableRow className="hover:bg-transparent">
-            {columns.map((column) => (
-              <TableHead key={column.key} className={column.headerClassName}>
-                {column.header}
-              </TableHead>
-            ))}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {loading ? (
-            Array.from({ length: skeletonRows }).map((_, rowIndex) => (
-              <TableRow key={`skeleton-${rowIndex}`} className="hover:bg-transparent">
-                {columns.map((column) => (
-                  <TableCell key={column.key}>
-                    <Skeleton className="h-4 w-full max-w-32" />
-                  </TableCell>
-                ))}
-              </TableRow>
-            ))
-          ) : data.length === 0 ? (
+      <div
+        role="region"
+        aria-label={ariaLabel}
+        tabIndex={0}
+        className="relative overflow-x-auto focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none after:pointer-events-none after:absolute after:inset-y-0 after:right-0 after:w-8 after:bg-gradient-to-l after:from-background/70 after:to-transparent after:content-[''] md:after:hidden"
+      >
+        <Table>
+          <TableHeader>
             <TableRow className="hover:bg-transparent">
-              <TableCell colSpan={columns.length} className="p-0 whitespace-normal">
-                {empty ?? (
-                  <div className="py-12 text-center text-sm text-muted-foreground">
-                    No records found.
-                  </div>
-                )}
-              </TableCell>
+              {columns.map((column) => (
+                <TableHead key={column.key} className={column.headerClassName}>
+                  {column.header}
+                </TableHead>
+              ))}
             </TableRow>
-          ) : (
-            data.map((row) => (
-              <TableRow key={getRowKey(row)} className={cn(rowClassName?.(row))}>
-                {columns.map((column) => (
-                  <TableCell key={column.key} className={column.className}>
-                    {column.render(row)}
-                  </TableCell>
-                ))}
+          </TableHeader>
+          <TableBody>
+            {loading ? (
+              Array.from({ length: skeletonRows }).map((_, rowIndex) => (
+                <TableRow key={`skeleton-${rowIndex}`} className="hover:bg-transparent">
+                  {columns.map((column) => (
+                    <TableCell key={column.key}>
+                      <Skeleton className="h-4 w-full max-w-32" />
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))
+            ) : data.length === 0 ? (
+              <TableRow className="hover:bg-transparent">
+                <TableCell colSpan={columns.length} className="p-0 whitespace-normal">
+                  {empty ?? (
+                    <div className="py-12 text-center text-sm text-muted-foreground">
+                      No records found.
+                    </div>
+                  )}
+                </TableCell>
               </TableRow>
-            ))
-          )}
-        </TableBody>
-      </Table>
+            ) : (
+              data.map((row) => (
+                <TableRow key={getRowKey(row)} className={cn(rowClassName?.(row))}>
+                  {columns.map((column) => (
+                    <TableCell key={column.key} className={column.className}>
+                      {column.render(row)}
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+      </div>
     </div>
   );
 }

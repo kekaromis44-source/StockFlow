@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
   Banknote,
@@ -56,6 +56,7 @@ import {
 import { useAuth } from "@/hooks/use-auth";
 import { useCategoryOptions } from "@/hooks/use-options";
 import { useSearchQuery } from "@/hooks/use-search-query";
+import { parsePage, pickOption, useUrlParams } from "@/hooks/use-url-params";
 import { errorMessage, triggerBlobDownload } from "@/lib/api-client";
 import {
   formatCompactMoney,
@@ -67,6 +68,23 @@ import { reportsApi, type InventoryReportSortField } from "@/services/reports";
 import type { ReportProductValue } from "@/types/api";
 
 const PAGE_SIZE = 10;
+
+const INVENTORY_DEFAULTS = {
+  inventory_q: "",
+  category_id: "",
+  sort: "cost_value:desc",
+  archived: "false",
+  page: "1",
+};
+
+const SORT_VALUES = [
+  "cost_value:desc",
+  "cost_value:asc",
+  "quantity:desc",
+  "quantity:asc",
+  "name:asc",
+  "status:asc",
+] as const;
 
 const SORT_OPTIONS = [
   { value: "cost_value:desc", label: "Highest cost value" },
@@ -133,18 +151,15 @@ function ExtremeList({ title, items }: ExtremeListProps) {
 export function InventoryReportTab() {
   const { user } = useAuth();
   const currency = user?.currency ?? "USD";
-  const [page, setPage] = useState(1);
-  const resetPage = useCallback(() => setPage(1), []);
-  const { value: q, input: searchInput, setInput: setSearchInput } = useSearchQuery(
-    "inventory_q",
-    resetPage,
-  );
+  const [params, setParams] = useUrlParams(INVENTORY_DEFAULTS);
+  const { value: q, input: searchInput, setInput: setSearchInput } = useSearchQuery("inventory_q");
   const categoriesQuery = useCategoryOptions();
-
-  const [categoryId, setCategoryId] = useState("");
-  const [sort, setSort] = useState<SortValue>("cost_value:desc");
-  const [includeArchived, setIncludeArchived] = useState(false);
   const [exporting, setExporting] = useState(false);
+
+  const page = parsePage(params.page);
+  const categoryId = params.category_id;
+  const sort = pickOption(params.sort, SORT_VALUES, "cost_value:desc");
+  const includeArchived = params.archived === "true";
 
   const sortParams = splitSort(sort);
   const filters = {
@@ -167,10 +182,13 @@ export function InventoryReportTab() {
 
   const clearFilters = () => {
     setSearchInput("");
-    setCategoryId("");
-    setSort("cost_value:desc");
-    setIncludeArchived(false);
-    setPage(1);
+    setParams({
+      inventory_q: "",
+      category_id: "",
+      sort: "cost_value:desc",
+      archived: "false",
+      page: "1",
+    });
   };
 
   const handleExport = async () => {
@@ -284,8 +302,7 @@ export function InventoryReportTab() {
           <Select
             value={categoryId || "all"}
             onValueChange={(value) => {
-              setCategoryId(value === "all" ? "" : value);
-              setPage(1);
+              setParams({ category_id: value === "all" ? "" : value, page: "1" });
             }}
           >
             <SelectTrigger className="w-[170px]" aria-label="Filter inventory by category">
@@ -303,8 +320,7 @@ export function InventoryReportTab() {
           <Select
             value={sort}
             onValueChange={(value) => {
-              setSort(value as SortValue);
-              setPage(1);
+              setParams({ sort: value, page: "1" });
             }}
           >
             <SelectTrigger className="w-[190px]" aria-label="Sort inventory report">
@@ -323,8 +339,7 @@ export function InventoryReportTab() {
               id="inventory-include-archived"
               checked={includeArchived}
               onCheckedChange={(checked) => {
-                setIncludeArchived(checked);
-                setPage(1);
+                setParams({ archived: checked ? "true" : "false", page: "1" });
               }}
             />
             <Label
@@ -541,6 +556,7 @@ export function InventoryReportTab() {
           columns={columns}
           data={items}
           getRowKey={(product) => product.product_id}
+          ariaLabel="Inventory valuation table"
           loading={reportQuery.isLoading}
           empty={
             <EmptyState
@@ -566,7 +582,7 @@ export function InventoryReportTab() {
           pages={report.pages}
           total={report.total}
           pageSize={report.page_size}
-          onPageChange={setPage}
+          onPageChange={(nextPage) => setParams({ page: String(nextPage) })}
         />
       </div>
         </div>

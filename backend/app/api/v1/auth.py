@@ -57,6 +57,7 @@ def setup(
     response: Response,
     session: DbSession,
 ) -> TokenResponse:
+    _ensure_trusted_origin(request)
     user_agent, ip_address = _client_info(request)
     result = auth_service.setup_organization(
         session,
@@ -79,6 +80,7 @@ def login(
     response: Response,
     session: DbSession,
 ) -> TokenResponse:
+    _ensure_trusted_origin(request)
     user_agent, ip_address = _client_info(request)
     result = auth_service.login(
         session,
@@ -155,6 +157,7 @@ def accept_invitation(
     response: Response,
     session: DbSession,
 ) -> TokenResponse:
+    _ensure_trusted_origin(request)
     user_agent, ip_address = _client_info(request)
     result = auth_service.accept_invitation(
         session,

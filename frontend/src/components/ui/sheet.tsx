@@ -43,7 +43,7 @@ function SheetContent({
       >
         {children}
         <SheetPrimitive.Close
-          className="absolute top-2.5 right-2.5 inline-flex size-10 items-center justify-center rounded-md opacity-70 transition-colors hover:bg-accent hover:opacity-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="absolute top-2 right-2 inline-flex size-11 items-center justify-center rounded-md opacity-70 transition-colors hover:bg-accent hover:opacity-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           aria-label="Close panel"
         >
           <X className="size-4" />

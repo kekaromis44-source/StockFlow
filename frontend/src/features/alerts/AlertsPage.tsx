@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   AlertTriangle,
@@ -32,6 +32,7 @@ import { StockMovementSheet } from "@/features/movements/components/StockMovemen
 import { useAuth } from "@/hooks/use-auth";
 import { useCategoryOptions } from "@/hooks/use-options";
 import { useSearchQuery } from "@/hooks/use-search-query";
+import { parsePage, pickOption, useUrlParams } from "@/hooks/use-url-params";
 import { errorMessage } from "@/lib/api-client";
 import { formatNumber } from "@/lib/format";
 import { canManage } from "@/lib/permissions";
@@ -39,8 +40,6 @@ import { alertsApi, type AlertListParams } from "@/services/alerts";
 import type { Product } from "@/types/api";
 
 const PAGE_SIZE = 10;
-
-type AlertStatus = NonNullable<AlertListParams["status"]>;
 
 const SORT_OPTIONS = [
   { value: "status:asc", label: "Most urgent first" },
@@ -50,6 +49,13 @@ const SORT_OPTIONS = [
 ] as const;
 
 type SortValue = (typeof SORT_OPTIONS)[number]["value"];
+const SORT_VALUES = SORT_OPTIONS.map((option) => option.value) as readonly SortValue[];
+const ALERT_DEFAULTS = {
+  status: "",
+  category_id: "",
+  sort: "status:asc",
+  page: "1",
+};
 
 function splitSort(value: SortValue): {
   sort_by: NonNullable<AlertListParams["sort_by"]>;
@@ -68,15 +74,12 @@ export function AlertsPage() {
   const { value: q, input: searchInput, setInput: setSearchInput } = useSearchQuery();
   const categoriesQuery = useCategoryOptions();
 
-  const [page, setPage] = useState(1);
-  const [status, setStatus] = useState<AlertStatus>("");
-  const [categoryId, setCategoryId] = useState("");
-  const [sort, setSort] = useState<SortValue>("status:asc");
+  const [params, setParams] = useUrlParams(ALERT_DEFAULTS);
+  const page = parsePage(params.page);
+  const status = pickOption(params.status, ["", "low_stock", "out_of_stock"] as const, "");
+  const categoryId = params.category_id;
+  const sort = pickOption(params.sort, SORT_VALUES, "status:asc");
   const [restockProduct, setRestockProduct] = useState<Product | null>(null);
-
-  useEffect(() => {
-    setPage(1);
-  }, [q, status, categoryId, sort]);
 
   const summaryQuery = useQuery({
     queryKey: ["alerts-summary"],
@@ -102,9 +105,7 @@ export function AlertsPage() {
 
   const clearFilters = () => {
     setSearchInput("");
-    setStatus("");
-    setCategoryId("");
-    setSort("status:asc");
+    setParams({ ...ALERT_DEFAULTS });
   };
 
   const refreshAll = () => {
@@ -245,7 +246,7 @@ export function AlertsPage() {
           <Tabs
             value={status || "all"}
             onValueChange={(value) =>
-              setStatus(value === "all" ? "" : (value as AlertStatus))
+              setParams({ status: value === "all" ? "" : value, page: "1" })
             }
           >
             <TabsList>
@@ -268,7 +269,12 @@ export function AlertsPage() {
             />
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Select value={categoryId || "all"} onValueChange={(value) => setCategoryId(value === "all" ? "" : value)}>
+            <Select
+              value={categoryId || "all"}
+              onValueChange={(value) =>
+                setParams({ category_id: value === "all" ? "" : value, page: "1" })
+              }
+            >
               <SelectTrigger className="w-[160px]" aria-label="Filter alerts by category">
                 <SelectValue placeholder="Category" />
               </SelectTrigger>
@@ -281,7 +287,10 @@ export function AlertsPage() {
                 ))}
               </SelectContent>
             </Select>
-            <Select value={sort} onValueChange={(value) => setSort(value as SortValue)}>
+            <Select
+              value={sort}
+              onValueChange={(value) => setParams({ sort: value, page: "1" })}
+            >
               <SelectTrigger className="w-[190px]" aria-label="Sort alerts">
                 <SelectValue placeholder="Sort" />
               </SelectTrigger>
@@ -314,6 +323,7 @@ export function AlertsPage() {
             columns={columns}
             data={alertsQuery.data?.items ?? []}
             getRowKey={(product) => product.id}
+            ariaLabel="Stock alerts table"
             loading={alertsQuery.isLoading}
             empty={
               <EmptyState
@@ -344,7 +354,7 @@ export function AlertsPage() {
               pages={alertsQuery.data.pages}
               total={alertsQuery.data.total}
               pageSize={alertsQuery.data.page_size}
-              onPageChange={setPage}
+              onPageChange={(nextPage) => setParams({ page: String(nextPage) })}
             />
           ) : null}
         </>

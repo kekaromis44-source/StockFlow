@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Archive,
@@ -44,6 +44,7 @@ import { CsvImportDialog } from "@/features/products/CsvImportDialog";
 import { useAuth } from "@/hooks/use-auth";
 import { useCategoryOptions, useSupplierOptions } from "@/hooks/use-options";
 import { useSearchQuery } from "@/hooks/use-search-query";
+import { parsePage, pickOption, useUrlParams } from "@/hooks/use-url-params";
 import { errorMessage, triggerBlobDownload } from "@/lib/api-client";
 import { invalidateInventory } from "@/lib/invalidate";
 import { canManage } from "@/lib/permissions";
@@ -51,6 +52,32 @@ import { productsApi, type ProductListParams } from "@/services/products";
 import type { Product, ProductStatus } from "@/types/api";
 
 const PAGE_SIZE = 10;
+
+const PRODUCT_DEFAULTS = {
+  category_id: "",
+  supplier_id: "",
+  status: "",
+  archived: "false",
+  sort: "name:asc",
+  page: "1",
+};
+
+const SORT_VALUES = [
+  "name:asc",
+  "name:desc",
+  "quantity:desc",
+  "quantity:asc",
+  "total_value:desc",
+  "updated_at:desc",
+  "status:asc",
+] as const;
+
+const STATUS_VALUES: readonly (ProductStatus | "")[] = [
+  "",
+  "in_stock",
+  "low_stock",
+  "out_of_stock",
+];
 
 const SORT_OPTIONS = [
   { value: "name:asc", label: "Name (A–Z)" },
@@ -82,20 +109,17 @@ export function ProductsPage() {
   const { value: q, input: searchInput, setInput: setSearchInput } = useSearchQuery();
   const categoriesQuery = useCategoryOptions();
   const suppliersQuery = useSupplierOptions();
+  const [params, setParams] = useUrlParams(PRODUCT_DEFAULTS);
 
-  const [page, setPage] = useState(1);
-  const [categoryId, setCategoryId] = useState("");
-  const [supplierId, setSupplierId] = useState("");
-  const [status, setStatus] = useState<ProductStatus | "">("");
-  const [includeArchived, setIncludeArchived] = useState(false);
-  const [sort, setSort] = useState<SortValue>("name:asc");
+  const page = parsePage(params.page);
+  const categoryId = params.category_id;
+  const supplierId = params.supplier_id;
+  const status = pickOption(params.status, STATUS_VALUES, "");
+  const includeArchived = params.archived === "true";
+  const sort = pickOption(params.sort, SORT_VALUES, "name:asc");
   const [importOpen, setImportOpen] = useState(false);
   const [archiveTarget, setArchiveTarget] = useState<Product | null>(null);
   const [exporting, setExporting] = useState(false);
-
-  useEffect(() => {
-    setPage(1);
-  }, [q, categoryId, supplierId, status, includeArchived, sort]);
 
   const sortParams = splitSort(sort);
   const filters = {
@@ -159,11 +183,7 @@ export function ProductsPage() {
 
   const clearFilters = () => {
     setSearchInput("");
-    setCategoryId("");
-    setSupplierId("");
-    setStatus("");
-    setIncludeArchived(false);
-    setSort("name:asc");
+    setParams({ ...PRODUCT_DEFAULTS });
   };
 
   const columns: DataTableColumn<Product>[] = [
@@ -342,7 +362,12 @@ export function ProductsPage() {
             />
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Select value={categoryId || "all"} onValueChange={(value) => setCategoryId(value === "all" ? "" : value)}>
+            <Select
+              value={categoryId || "all"}
+              onValueChange={(value) =>
+                setParams({ category_id: value === "all" ? "" : value, page: "1" })
+              }
+            >
               <SelectTrigger className="w-[160px]" aria-label="Filter by category">
                 <SelectValue placeholder="Category" />
               </SelectTrigger>
@@ -356,7 +381,12 @@ export function ProductsPage() {
               </SelectContent>
             </Select>
 
-            <Select value={supplierId || "all"} onValueChange={(value) => setSupplierId(value === "all" ? "" : value)}>
+            <Select
+              value={supplierId || "all"}
+              onValueChange={(value) =>
+                setParams({ supplier_id: value === "all" ? "" : value, page: "1" })
+              }
+            >
               <SelectTrigger className="w-[160px]" aria-label="Filter by supplier">
                 <SelectValue placeholder="Supplier" />
               </SelectTrigger>
@@ -372,7 +402,9 @@ export function ProductsPage() {
 
             <Select
               value={status || "all"}
-              onValueChange={(value) => setStatus(value === "all" ? "" : (value as ProductStatus))}
+              onValueChange={(value) =>
+                setParams({ status: value === "all" ? "" : value, page: "1" })
+              }
             >
               <SelectTrigger className="w-[150px]" aria-label="Filter by stock status">
                 <SelectValue placeholder="Status" />
@@ -385,7 +417,7 @@ export function ProductsPage() {
               </SelectContent>
             </Select>
 
-            <Select value={sort} onValueChange={(value) => setSort(value as SortValue)}>
+            <Select value={sort} onValueChange={(value) => setParams({ sort: value, page: "1" })}>
               <SelectTrigger className="w-[190px]" aria-label="Sort products">
                 <SelectValue placeholder="Sort" />
               </SelectTrigger>
@@ -403,7 +435,9 @@ export function ProductsPage() {
               <Switch
                 id="include-archived"
                 checked={includeArchived}
-                onCheckedChange={setIncludeArchived}
+                onCheckedChange={(checked) =>
+                  setParams({ archived: checked ? "true" : "false", page: "1" })
+                }
               />
               <Label htmlFor="include-archived" className="text-sm font-normal text-muted-foreground">
                 Include archived
@@ -430,6 +464,7 @@ export function ProductsPage() {
             columns={columns}
             data={productsQuery.data?.items ?? []}
             getRowKey={(product) => product.id}
+            ariaLabel="Products table"
             loading={productsQuery.isLoading}
             rowClassName={(product) => (product.archived_at ? "opacity-70" : "")}
             empty={
@@ -464,7 +499,7 @@ export function ProductsPage() {
               pages={productsQuery.data.pages}
               total={productsQuery.data.total}
               pageSize={productsQuery.data.page_size}
-              onPageChange={setPage}
+              onPageChange={(nextPage) => setParams({ page: String(nextPage) })}
             />
           ) : null}
         </>

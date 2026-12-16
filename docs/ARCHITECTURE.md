@@ -134,9 +134,10 @@ Synchronous SQLAlchemy is intentional: inventory changes are transactional and l
 - Parameterized SQLAlchemy queries; no raw string interpolation. Sort fields use explicit allowlists.
 - Pydantic validation on every write; `extra="forbid"`.
 - Argon2id password hashing; password change revokes other sessions.
-- Refresh cookie is HttpOnly, Secure in production, SameSite=Lax; auth mutations validate the Origin header.
+- Refresh cookie is HttpOnly, Secure in production, SameSite=Lax; setup, login, accept-invitation, refresh, and logout validate the Origin header against the allow-list.
 - CORS restricted to configured origins with credentials.
-- Security headers and a production CSP at the reverse proxy.
+- API responses include `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cache-Control: no-store`, and a restrictive CSP; HSTS is emitted in production. Unhandled errors return a generic request-ID envelope.
+- Static SPA security headers (CSP/HSTS) are configured at the reverse proxy in production.
 - CSV exports neutralize spreadsheet formula injection (`=`, `+`, `-`, `@` prefixes).
 - CSV import limits file size, row count, and accepted encoding; all rows are validated before any write.
 - Important events are logged without passwords, tokens, or full CSV contents.

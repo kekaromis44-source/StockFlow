@@ -63,6 +63,8 @@ Skills that were considered and intentionally not applied because they do not fi
 - Stock-flow CSV summary/category rows (current CSV intentionally mirrors the period breakdown; changing the contract should be a deliberate decision).
 - `httpx`/`httpx2` TestClient deprecation warning cleanup.
 
+> Phase 6 completion status: this audit was produced before Phase 6. The deferred backlog above (except the intentional deferrals listed in [PHASE6_REPORT.md](PHASE6_REPORT.md)) was implemented in Phase 6; see that report for final verification results.
+
 ## Verification results
 
 | Check | Result |

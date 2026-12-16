@@ -95,7 +95,9 @@ Verification:
 
 ## Phase 6 — Quality and polish
 
-Pre-phase skills-based quality pass complete: see [QUALITY_AUDIT.md](QUALITY_AUDIT.md). It added `AGENTS.md` skill routing, Playwright E2E scripts, timezone/tenancy tests, report cache/state fixes, and accessibility/contrast/mobile fixes; the remaining backlog below is still in scope for Phase 6.
+Status: complete. Result documented in [PHASE6_REPORT.md](PHASE6_REPORT.md) and [SECURITY_REVIEW.md](SECURITY_REVIEW.md). 64 backend integration tests pass at 95% coverage; 46 frontend Vitest tests pass across 10 files; ruff, mypy, Alembic check, typecheck, ESLint, production build, `npm audit --omit=dev`, and both Playwright E2E scripts pass. Security hardening added Origin checks on all cookie-setting auth endpoints, API `no-store`/CSP headers, production-only HSTS, sanitized 500 envelopes, and `httpx2` TestClient cleanup. Deferred backlog items (URL state, `aria-describedby`, touch targets, mobile table scroll regions, invite revoke confirmation, currency/timezone suggestions, UserMenu deep links, ThemeToggle radio semantics) are complete; remaining intentional deferrals are listed in the report.
+
+Pre-phase skills-based quality pass: see [QUALITY_AUDIT.md](QUALITY_AUDIT.md).
 
 Deliverables:
 - Complete backend integration suite and frontend component tests.

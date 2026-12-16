@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeftRight, Plus, Search } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -21,6 +21,7 @@ import { StockMovementSheet } from "@/features/movements/components/StockMovemen
 import { useAuth } from "@/hooks/use-auth";
 import { useCategoryOptions } from "@/hooks/use-options";
 import { useSearchQuery } from "@/hooks/use-search-query";
+import { parsePage, useUrlParams } from "@/hooks/use-url-params";
 import { errorMessage } from "@/lib/api-client";
 import {
   formatDateTime,
@@ -33,24 +34,34 @@ import type { MovementType, StockMovement } from "@/types/api";
 
 const PAGE_SIZE = 10;
 
+const MOVEMENTS_PAGE_DEFAULTS = {
+  movement_type: "",
+  category_id: "",
+  date_from: "",
+  date_to: "",
+  sort_order: "desc",
+  page: "1",
+};
+
+function parseMovementType(value: string): MovementType | "" {
+  return value === "in" || value === "out" || value === "adjustment" ? value : "";
+}
+
 export function MovementsPage() {
   const { user } = useAuth();
   const manage = canManage(user?.role);
   const timezone = user?.timezone;
   const { value: q, input: searchInput, setInput: setSearchInput } = useSearchQuery();
   const categoriesQuery = useCategoryOptions();
-
-  const [page, setPage] = useState(1);
-  const [movementType, setMovementType] = useState<MovementType | "">("");
-  const [categoryId, setCategoryId] = useState("");
-  const [dateFrom, setDateFrom] = useState("");
-  const [dateTo, setDateTo] = useState("");
-  const [sortOrder, setSortOrder] = useState<"desc" | "asc">("desc");
+  const [params, setParams] = useUrlParams(MOVEMENTS_PAGE_DEFAULTS);
   const [sheetOpen, setSheetOpen] = useState(false);
 
-  useEffect(() => {
-    setPage(1);
-  }, [q, movementType, categoryId, dateFrom, dateTo, sortOrder]);
+  const page = parsePage(params.page);
+  const movementType = parseMovementType(params.movement_type);
+  const categoryId = params.category_id;
+  const dateFrom = params.date_from;
+  const dateTo = params.date_to;
+  const sortOrder: "desc" | "asc" = params.sort_order === "asc" ? "asc" : "desc";
 
   const movementsQuery = useQuery({
     queryKey: [
@@ -72,11 +83,7 @@ export function MovementsPage() {
 
   const clearFilters = () => {
     setSearchInput("");
-    setMovementType("");
-    setCategoryId("");
-    setDateFrom("");
-    setDateTo("");
-    setSortOrder("desc");
+    setParams({ ...MOVEMENTS_PAGE_DEFAULTS });
   };
 
   const hasFilters =
@@ -207,7 +214,9 @@ export function MovementsPage() {
           <div className="flex flex-wrap items-center gap-2">
             <Select
               value={movementType || "all"}
-              onValueChange={(value) => setMovementType(value === "all" ? "" : (value as MovementType))}
+              onValueChange={(value) =>
+                setParams({ movement_type: value === "all" ? "" : value, page: "1" })
+              }
             >
               <SelectTrigger className="w-[150px]" aria-label="Filter by movement type">
                 <SelectValue placeholder="Type" />
@@ -220,7 +229,12 @@ export function MovementsPage() {
               </SelectContent>
             </Select>
 
-            <Select value={categoryId || "all"} onValueChange={(value) => setCategoryId(value === "all" ? "" : value)}>
+            <Select
+              value={categoryId || "all"}
+              onValueChange={(value) =>
+                setParams({ category_id: value === "all" ? "" : value, page: "1" })
+              }
+            >
               <SelectTrigger className="w-[160px]" aria-label="Filter by category">
                 <SelectValue placeholder="Category" />
               </SelectTrigger>
@@ -238,7 +252,7 @@ export function MovementsPage() {
               type="date"
               value={dateFrom}
               max={dateTo || undefined}
-              onChange={(event) => setDateFrom(event.target.value)}
+              onChange={(event) => setParams({ date_from: event.target.value, page: "1" })}
               aria-label="From date"
               className="w-[150px]"
             />
@@ -247,12 +261,15 @@ export function MovementsPage() {
               type="date"
               value={dateTo}
               min={dateFrom || undefined}
-              onChange={(event) => setDateTo(event.target.value)}
+              onChange={(event) => setParams({ date_to: event.target.value, page: "1" })}
               aria-label="To date"
               className="w-[150px]"
             />
 
-            <Select value={sortOrder} onValueChange={(value) => setSortOrder(value as "desc" | "asc")}>
+            <Select
+              value={sortOrder}
+              onValueChange={(value) => setParams({ sort_order: value, page: "1" })}
+            >
               <SelectTrigger className="w-[160px]" aria-label="Sort stock movements">
                 <SelectValue placeholder="Sort" />
               </SelectTrigger>
@@ -282,6 +299,7 @@ export function MovementsPage() {
             columns={columns}
             data={movementsQuery.data?.items ?? []}
             getRowKey={(movement) => movement.id}
+            ariaLabel="Stock movements table"
             loading={movementsQuery.isLoading}
             empty={
               <EmptyState
@@ -313,7 +331,7 @@ export function MovementsPage() {
               pages={movementsQuery.data.pages}
               total={movementsQuery.data.total}
               pageSize={movementsQuery.data.page_size}
-              onPageChange={setPage}
+              onPageChange={(nextPage) => setParams({ page: String(nextPage) })}
             />
           ) : null}
         </>

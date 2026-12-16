@@ -1,4 +1,4 @@
-import { ChevronDown, LogOut, Settings, UserRound } from "lucide-react";
+import { ChevronDown, LogOut, Palette, Settings, UserRound } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/hooks/use-auth";
 import { initials, roleLabel } from "@/lib/format";
+import { isAdmin } from "@/lib/permissions";
 
 export function UserMenu() {
   const { user, logout } = useAuth();
@@ -52,15 +53,23 @@ export function UserMenu() {
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
-          <Link to="/settings">
+          <Link to="/settings?tab=profile">
             <UserRound />
             Profile & settings
           </Link>
         </DropdownMenuItem>
+        {isAdmin(user.role) ? (
+          <DropdownMenuItem asChild>
+            <Link to="/settings?tab=organization">
+              <Settings />
+              Workspace settings
+            </Link>
+          </DropdownMenuItem>
+        ) : null}
         <DropdownMenuItem asChild>
-          <Link to="/settings">
-            <Settings />
-            Workspace settings
+          <Link to="/settings?tab=appearance">
+            <Palette />
+            Appearance
           </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />

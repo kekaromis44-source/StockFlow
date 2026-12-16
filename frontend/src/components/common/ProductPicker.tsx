@@ -1,6 +1,7 @@
 import { useId, useState, type KeyboardEvent } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Check, ChevronsUpDown, PackageSearch } from "lucide-react";
+import { useFormField } from "@/components/common/form-field-context";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -37,6 +38,8 @@ export function ProductPicker({
   id,
 }: ProductPickerProps) {
   const listboxId = useId();
+  const field = useFormField();
+  const invalidState = invalid || Boolean(field?.invalid);
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [activeIndex, setActiveIndex] = useState(-1);
@@ -123,12 +126,13 @@ export function ProductPicker({
           variant="outline"
           aria-haspopup="listbox"
           aria-expanded={open}
-          aria-invalid={invalid || undefined}
+          aria-invalid={invalidState || undefined}
+          aria-describedby={field?.describedBy}
           disabled={disabled}
           className={cn(
-            "h-9 w-full justify-between px-3 font-normal",
+            "h-9 w-full justify-between px-3 font-normal pointer-coarse:h-11",
             !selected && "text-muted-foreground",
-            invalid && "border-destructive",
+            invalidState && "border-destructive",
             className,
           )}
         >
@@ -157,7 +161,7 @@ export function ProductPicker({
               activeResultIndex >= 0 ? optionId(activeResultIndex) : undefined
             }
             autoComplete="off"
-            className="h-8"
+            className="h-9 pointer-coarse:h-11"
             autoFocus
           />
         </div>

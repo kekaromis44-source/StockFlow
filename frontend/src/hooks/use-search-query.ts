@@ -18,7 +18,8 @@ export function useSearchQuery(key = "q", onCommit?: () => void) {
     const next = new URLSearchParams(searchParams);
     if (trimmed) next.set(key, trimmed);
     else next.delete(key);
-    next.set("page", "1");
+    // Every paginated view uses page 1 as its default, so a new query starts from a clean page.
+    next.delete("page");
     setSearchParams(next, { replace: true });
     onCommit?.();
   }, [debounced, key, onCommit, searchParams, setSearchParams, value]);
