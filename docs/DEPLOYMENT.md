@@ -16,7 +16,7 @@ The browser talks only to nginx on one origin. Nginx serves the SPA with a fallb
 - A host with enough disk for the PostgreSQL volume and backups.
 - For any non-local access: TLS termination in front of the `web` service (reverse proxy, load balancer, or ingress) and a DNS name.
 
-> The project machine used during development does not have Docker installed. The files in this phase were statically validated and the production build was exercised in Chromium through a local server implementing the same headers/proxy/fallback; runtime `docker compose up` must be run on a machine with Docker.
+> Runtime verified on this machine with Docker Desktop 4.103.0 (Engine 29.10.2, Compose v5.8.1): `docker compose config`, `docker compose up -d --build`, healthchecks, migration-on-start, nginx headers/SPA/API proxy, volume persistence across `docker compose down`/`up -d`, both Playwright E2E scripts against `http://localhost:8080`, and a `pg_dump`/`pg_restore` backup round-trip into a scratch database all passed. See [PHASE7_REPORT.md](PHASE7_REPORT.md) for details.
 
 ## Quick start
 

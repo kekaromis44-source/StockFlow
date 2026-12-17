@@ -1,12 +1,12 @@
 # Phase 7 Report - Deployment Preparation
 
-Date: 2026-12-16
+Date: 2026-12-17
 
 ## Summary
 
 Phase 7 packaged StockFlow for single-host Docker Compose deployment: backend and frontend production Dockerfiles, a non-root backend image that applies Alembic migrations on start, an nginx production container for the SPA with same-origin `/api/` proxying, strict security headers/CSP, healthchecks, a PostgreSQL volume, a complete root `.env.example`, and deployment/backup/restore documentation.
 
-Docker is not installed on this machine, so container runtime commands (`docker compose config`, `docker compose up --build`) could not be executed. All configuration files were statically validated (Compose YAML parsed and cross-checked, config contracts inspected), and the production frontend build plus FastAPI production settings were verified in Chromium through a local server implementing the nginx SPA fallback, `/api/` proxy, security headers, and strict CSP.
+Runtime verification is complete on this machine with Docker Desktop 4.103.0 (Engine 29.10.2, Compose v5.8.1): `docker compose config` passes, `docker compose up -d --build` builds all images and starts the stack with `db`, `backend`, and `web` healthy, migrations run on first start and are idempotent on restart, the data volume survives `docker compose down`/`up -d`, the production nginx container serves the SPA with strict CSP and proxies `/api/` to FastAPI, both Playwright E2E scripts pass against `http://localhost:8080`, and a real `pg_dump`/`pg_restore` backup-round-trip into a scratch database restores the expected rows. The earlier local nginx-equivalent production-preview verification remains documented below.
 
 ## Delivered
 
@@ -42,8 +42,17 @@ Docker is not installed on this machine, so container runtime commands (`docker 
 
 | Check | Result |
 |---|---|
-| `docker compose config` | Not run: Docker is not installed on this machine |
-| `docker compose up --build` | Not run: Docker is not installed on this machine |
+| `docker compose config` | passed (Docker Desktop 4.103.0, Engine 29.10.2, Compose v5.8.1) |
+| `docker compose up -d --build` | passed; `db`, `backend`, and `web` images built and all containers healthy |
+| `docker compose ps` | passed; `db`/`backend` unpublished, `web` bound to `127.0.0.1:8080->80/tcp` |
+| Migrations on start | passed; initial Alembic revision applied on empty volume, no-op on restart |
+| Volume persistence | passed; `docker compose down` (no `-v`) + `up -d` preserved setup/data |
+| Backend container user | passed; `uid=999(stockflow)` (non-root) |
+| Production API surface | passed; `/docs` and `/openapi.json` return 404 inside backend with `DOCS_ENABLED=false` |
+| nginx health/headers/proxy | passed; `/healthz` 200 with strict CSP/HSTS/nosniff, `/api/v1/auth/setup-status` 200 with `Cache-Control: no-store`, SPA deep link 200 with `no-cache` and external `/theme-init.js` |
+| Compose `scripts/e2e_smoke.py --base-url http://localhost:8080` | passed |
+| Compose `scripts/e2e_ui_checks.py --base-url http://localhost:8080` | passed |
+| Compose backup/restore (`pg_dump -Fc` + `pg_restore` into scratch DB) | passed; restored 1 organization, 2 products, 4 stock movements |
 | Compose YAML parse + env key cross-check | passed (PyYAML in backend venv; services `db/backend/web`; all required env keys present; DB port unpublished; dependency health conditions and loopback bind verified) |
 | Backend production settings validation | passed (`production`, `cookie_secure=true`, `docs_enabled=false`) |
 | Backend `ruff check .` | passed |
@@ -72,10 +81,21 @@ Verified in Chromium:
 - No CSP violations, page errors, or failed requests across login, dashboard, reports, and products.
 - Full E2E smoke and UI regression scripts pass against the production build.
 
-## Known limitation / next step
+### Compose runtime verification details
 
-Run `docker compose config` and `docker compose up -d --build` on a host with Docker to runtime-verify image builds, nginx config loading, container healthchecks, and migration-on-start in the actual Compose network. The deployment guide explicitly calls this out and documents the expected commands and troubleshooting.
+Docker Desktop 4.103.0 (Engine 29.10.2, Compose v5.8.1) was installed on this machine and the stack was exercised from the repository root against a gitignored root `.env` generated from `.env.example` with strong URL-safe secrets.
+
+- First `docker compose up -d --build` built `stockflow-backend` and `stockflow-web`, pulled `postgres:17-alpine`, created network `stockflow_default` and volume `stockflow_postgres_data`, and reached `(healthy)` for all three services. Backend logs showed `Running upgrade -> 3b5614b6894d, initial schema` followed by Uvicorn startup and `/health/ready` 200.
+- On the empty database, first-run setup created `Demo Retail` and the Admin account (`admin@stockflow.demo`); a `Wireless` category and `Wireless Mouse` product were created for the UI regression script.
+- `docker compose down` then `docker compose up -d` recreated containers without touching the named volume; Alembic found the schema at head, `setup-status` still returned `{"requires_setup":false}`, and all services returned healthy.
+- Against `http://localhost:8080`: `/healthz` returned 200 with the strict CSP, HSTS and `X-Content-Type-Options: nosniff`; `/api/v1/auth/setup-status` returned 200 with `Cache-Control: no-store`; `/products` returned the SPA HTML with `Cache-Control: no-cache`, external `/theme-init.js`, and no inline script; `/theme-init.js` returned 200. Inside the backend container `/docs` and `/openapi.json` returned 404, and `id` reported `uid=999(stockflow)`.
+- Playwright `scripts/e2e_smoke.py --base-url http://localhost:8080` passed (login, product create, report refresh, stock in, invalid stock-out blocked, stock out, cleanup/archive) and `scripts/e2e_ui_checks.py --base-url http://localhost:8080` passed (search focus, archived toggle, 320px report tabs, ProductPicker keyboard selection).
+- Backup/restore was verified with the documented tooling: `pg_dump -Fc` produced a 33,384-byte custom-format dump copied out with `docker compose cp`; restoring it into a scratch database with `pg_restore --no-owner` reproduced 1 organization, 2 products, and 4 stock movements; the scratch database and temporary dump files were removed afterwards.
+
+## Follow-ups
+
+Runtime Docker verification is complete. Optional operational hardening remains for a later phase: CI pipeline, edge rate limiting, monitoring/alerting, and scheduled/automated backup verification.
 
 ## Next
 
-Phase 8 (or release hardening): runtime Docker verification on a Docker-capable host, optional CI pipeline, and production operational hardening (rate limiting at the edge, monitoring/alerting, automated backup verification).
+Phase 8 (or release hardening): optional CI pipeline and production operational hardening (rate limiting at the edge, monitoring/alerting, automated backup verification).

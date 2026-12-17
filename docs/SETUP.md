@@ -127,7 +127,7 @@ python scripts\e2e_ui_checks.py --base-url http://127.0.0.1:5180
 
 ## 5. Known local notes
 
-- Docker is not installed on this machine; Phase 7 deployment configs (Dockerfiles, Compose, nginx, `.env.example`, deployment/backup docs) are prepared and statically validated, but `docker compose config`/`docker compose up --build` must be run on a Docker-capable host. See [DEPLOYMENT.md](DEPLOYMENT.md). Installing Docker Desktop additionally requires WSL2 and likely a reboot.
+- Docker Desktop 4.103.0 (Engine 29.10.2, Compose v5.8.1) is installed at `D:\Docker\DockerDesktop` with WSL data root `D:\Docker\wsl`; the Phase 7 Compose stack was runtime-verified (`docker compose config`, `up -d --build`, healthchecks, migrations, nginx proxy/headers, volume persistence, Playwright E2E, backup/restore). A local gitignored root `.env` is required to start the stack; see [DEPLOYMENT.md](DEPLOYMENT.md). On this machine WSL2 root-bus devices had been disabled by a system optimizer (root cause: `CSConfigFlags=1` in the Hardware Profiles Enum keys); they are fixed, but avoid "optimizer" tools that disable root bus devices.
 - `npm.cmd` is used because PowerShell blocks `npm.ps1`.
-- The free space on drive C is limited; caches were cleaned and the PostgreSQL installer was removed after installation. pgAdmin and Stack Builder were intentionally not installed.
+- Drive C has ~71 GB free and drive D ~730 GB free after cleanup; the PostgreSQL installer was removed after installation. pgAdmin and Stack Builder were intentionally not installed.
 - PostgreSQL `pg_trgm` is available for optional search indexes.
