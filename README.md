@@ -20,12 +20,24 @@ StockFlow is a full-stack inventory management SaaS for small shops, online stor
 
 The demo runs on **Vercel** with a **Neon PostgreSQL** database and is seeded with a realistic catalog, suppliers, and 30 days of stock history.
 
-| Role | Email | Password | Access |
-|---|---|---|---|
-| **Viewer** | `viewer@stockflow.demo` | `ViewerPass123!` | Read-only data, reports, CSV export |
-| **Manager** | `manager@stockflow.demo` | `ManagerPass123!` | Inventory write flows, imports, reports |
+**Demo URL:** <https://stockflow-zeta-ashy.vercel.app>  
+**Sign-in page:** <https://stockflow-zeta-ashy.vercel.app/login>
 
-The Viewer account is the best way to explore the app without changing anything. The Manager account can create products, record stock movements, and exercise the full inventory workflow. Admin access is intentionally not published for the public demo.
+### How to sign in
+
+1. Open the **Sign-in page** link above. It opens the StockFlow login form with **Email** and **Password** fields.
+2. Enter one of the demo accounts from the table below — copy the email and password exactly (they are case-sensitive and include the `!`).
+3. Click **Sign in**. You will land on the **Demo Retail** dashboard.
+4. To try the other role, open the avatar menu in the top-right corner, click **Sign out**, and sign in with the other account (or use a private/incognito window).
+
+No registration or first-run setup is needed: the demo organization and both accounts already exist. Public sign-up and self-service account creation are disabled by design — StockFlow is invite-only after the initial workspace setup.
+
+| Role | Email | Password | What you can do |
+|---|---|---|---|
+| **Viewer** | `viewer@stockflow.demo` | `ViewerPass123!` | Browse the dashboard, products, suppliers, alerts, movements, reports; export CSV. Read-only. |
+| **Manager** | `manager@stockflow.demo` | `ManagerPass123!` | Everything Viewer can do, plus create/edit products and categories, manage suppliers, record stock in/out/adjustments, and import products from CSV. |
+
+Start with **Viewer** if you just want to look around without changing anything. Use **Manager** to try the inventory write flows. Admin access is intentionally not published for the public demo.
 
 > The demo database is shared. Please don't change account passwords or remove seeded records so the next visitor sees the same workspace.
 
