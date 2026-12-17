@@ -12,6 +12,7 @@ StockFlow is a full-stack inventory management SaaS for small shops, online stor
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org)
 [![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](https://docs.docker.com/compose/)
 [![Vercel](https://img.shields.io/badge/Vercel-deployed-000000?logo=vercel&logoColor=white)](https://vercel.com)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 ![StockFlow dashboard](docs/screenshots/dashboard-dark.png)
 
@@ -215,6 +216,10 @@ vercel.json          Vercel Services configuration for the hosted demo
 ## Demo data
 
 The hosted demo workspace (`Demo Retail`) includes 4 categories, 3 suppliers, 16 products, and a 30-day movement ledger with stock-ins, sales, low-stock items, and an out-of-stock item. It is seeded through the public API and direct SQL movement inserts so the dashboard and reports reflect a realistic operating history.
+
+## License
+
+MIT © 2026 kekaromis44-source. See [LICENSE](LICENSE).
 
 ---
 

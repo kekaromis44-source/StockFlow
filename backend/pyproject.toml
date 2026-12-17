@@ -6,6 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "stockflow-backend"
 version = "0.1.0"
 description = "StockFlow inventory management REST API"
+license = "MIT"
 requires-python = ">=3.13,<3.14"
 dependencies = [
     "fastapi>=0.115,<1.0",
