@@ -1,99 +1,221 @@
-# StockFlow — Inventory Management System
+# StockFlow
 
-StockFlow is a commercial-style inventory management system for small shops, online stores, and local businesses. It combines a React SPA with a FastAPI REST backend and PostgreSQL.
+**Inventory management that keeps stock, audits, and teams in sync.**
 
-**Status:** Phase 7 complete — StockFlow includes live reports for inventory valuation, stock flow over time, and movement history with date/category/product filters and CSV exports. The React SPA covers auth/setup/invitations, the role-aware app shell, dashboard, products, categories, suppliers, stock movements, alerts, reports, and settings. Phase 6 added frontend component tests, Playwright real-app verification, security review and hardening, URL-persisted state, accessibility/responsive fixes, and invite-revoke confirmation. Phase 7 adds Docker Compose deployment packaging: backend/frontend Dockerfiles, migration-on-start, nginx SPA/API proxy with strict security headers, healthchecks, PostgreSQL volume, and backup/restore documentation. See [docs/PHASE7_REPORT.md](docs/PHASE7_REPORT.md) and [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). The Compose stack was runtime-verified with Docker Desktop 4.103.0 (Engine 29.10.2, Compose v5.8.1): image builds, migrations-on-start, healthchecks, nginx SPA/API proxy with strict headers/CSP, volume persistence across `down`/`up -d`, both Playwright E2E scripts against `http://localhost:8080`, and `pg_dump`/`pg_restore` backup round-trip all passed.
+StockFlow is a full-stack inventory management SaaS for small shops, online stores, and local businesses. It pairs a fast React workspace with a FastAPI API and PostgreSQL, and treats stock as an auditable ledger rather than an editable number.
 
-## Stack
+[**Live demo →**](https://stockflow-zeta-ashy.vercel.app)
+
+[![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)](https://react.dev)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
+[![FastAPI](https://img.shields.io/badge/FastAPI-Python%203.13-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org)
+[![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](https://docs.docker.com/compose/)
+[![Vercel](https://img.shields.io/badge/Vercel-deployed-000000?logo=vercel&logoColor=white)](https://vercel.com)
+
+![StockFlow dashboard](docs/screenshots/dashboard-dark.png)
+
+## Live demo
+
+The demo runs on **Vercel** with a **Neon PostgreSQL** database and is seeded with a realistic catalog, suppliers, and 30 days of stock history.
+
+| Role | Email | Password | Access |
+|---|---|---|---|
+| **Viewer** | `viewer@stockflow.demo` | `ViewerPass123!` | Read-only data, reports, CSV export |
+| **Manager** | `manager@stockflow.demo` | `ManagerPass123!` | Inventory write flows, imports, reports |
+
+The Viewer account is the best way to explore the app without changing anything. The Manager account can create products, record stock movements, and exercise the full inventory workflow. Admin access is intentionally not published for the public demo.
+
+> The demo database is shared. Please don't change account passwords or remove seeded records so the next visitor sees the same workspace.
+
+## What it does
+
+- **Dashboard** — live KPIs for stock value, low-stock items, out-of-stock items, movement activity, category mix, and inventory value.
+- **Product catalog** — search, filter, sort, paginate, CSV import/export, barcodes, suppliers, categories, soft archive/restore.
+- **Stock ledger** — stock in, stock out, and quantity adjustments recorded as immutable movements with before/after quantities.
+- **Alerts** — low-stock and out-of-stock queues with one-click restock.
+- **Reports** — inventory valuation, stock-flow series, and complete movement history with filters, grouping, pagination, and CSV export.
+- **Team access** — invite-only onboarding after first-run setup, Admin / Manager / Viewer roles, per-organization isolation.
+- **Workspace settings** — organization profile, currency, timezone, user management, invitations, light/dark themes.
+- **Responsive UI** — keyboard-friendly command search, accessible dialogs and tables, mobile navigation.
+
+## Screenshots
+
+| Product catalog | Product detail & ledger |
+|---|---|
+| ![Products](docs/screenshots/products-dark.png) | ![Product detail](docs/screenshots/product-detail-dark.png) |
+
+| Immutable stock movements | Low-stock alerts |
+|---|---|
+| ![Stock movements](docs/screenshots/stock-movements-dark.png) | ![Alerts](docs/screenshots/alerts-dark.png) |
+
+| Stock-flow reporting | Light theme |
+|---|---|
+| ![Stock flow report](docs/screenshots/reports-stock-flow-dark.png) | ![Light theme dashboard](docs/screenshots/dashboard-light.png) |
+
+| Inventory valuation | Sign in |
+|---|---|
+| ![Inventory report](docs/screenshots/reports-inventory-dark.png) | ![Login](docs/screenshots/login-dark.png) |
+
+<p align="center">
+  <img src="docs/screenshots/dashboard-mobile-dark.png" alt="StockFlow on a mobile viewport" width="300">
+  <br>
+  <sub>Responsive layout down to 320 px</sub>
+</p>
+
+## Architecture
+
+```text
+┌─────────────────────────────┐
+│  React 19 SPA (Vite)        │
+│  TanStack Query · Recharts  │
+│  Tailwind CSS 4 · Radix UI  │
+└──────────────┬──────────────┘
+               │ same-origin /api/v1
+               │ access JWT + HttpOnly refresh cookie
+┌──────────────▼──────────────┐
+│  FastAPI                    │
+│  thin routers → services    │
+│  SQLAlchemy 2.0 · Alembic   │
+└──────────────┬──────────────┘
+               │
+┌──────────────▼──────────────┐
+│  PostgreSQL 17              │
+│  org-scoped data · triggers │
+└─────────────────────────────┘
+```
+
+The frontend never talks to the database directly. FastAPI owns authorization, validation, pagination, aggregates, CSV generation, and every stock mutation. On Vercel, the SPA and API are served from the same origin through a `/api/*` rewrite, so cookies and CORS behave like the Docker/nginx deployment.
+
+## Stock integrity by design
+
+Stock quantity is not a free-form product field:
+
+- Every quantity change creates a **new immutable `stock_movements` row** with `previous_quantity` and `new_quantity`.
+- Mutations run in **atomic transactions with `SELECT ... FOR UPDATE` row locks**.
+- **Negative stock is rejected** in the service layer and by database check constraints.
+- A **database trigger blocks UPDATE and DELETE** on stock movements, so the audit trail cannot be rewritten.
+- Adjustments accept the **new actual quantity**; the server computes and records the delta.
+- Products are **soft-archived**, never hard-deleted while they still hold stock.
+- Reports and dashboard aggregates are computed by the backend from the ledger, not by the browser.
+
+## Security model
+
+- Every query and mutation is scoped server-side to the authenticated user's organization.
+- Admin, Manager, and Viewer permissions are enforced by the API; hiding UI controls is not authorization.
+- Passwords use **Argon2id**. Access tokens are short-lived JWTs held in memory; refresh tokens are opaque, HttpOnly, `SameSite` cookies.
+- Cookie-setting auth endpoints enforce an **Origin allow-list**.
+- Production responses carry a strict CSP, HSTS, `nosniff`, `DENY` framing, referrer and permissions policies; API responses are `no-store`.
+- Setup is first-run only; afterwards accounts join through Admin-issued invitation links.
+- API docs are disabled in production; secrets stay in environment variables and are never committed.
+
+## Tech stack
 
 | Layer | Technology |
 |---|---|
-| Frontend | React 19, TypeScript, Vite, Tailwind CSS 4, shadcn/ui, Lucide, Recharts, React Router, TanStack Query, React Hook Form, Zod |
-| Backend | Python 3.13, FastAPI, SQLAlchemy 2.0 (sync), Pydantic 2, Alembic |
+| Frontend | React 19, TypeScript 5.9, Vite 8, Tailwind CSS 4, shadcn-style Radix components, TanStack Query 5, React Router 7, React Hook Form + Zod, Recharts, Lucide |
+| Backend | Python 3.13, FastAPI, SQLAlchemy 2.0 (sync), Pydantic 2, Alembic, Argon2id, PyJWT |
 | Database | PostgreSQL 17 |
-| Auth | Argon2id, short-lived JWT access token in memory, opaque HttpOnly refresh cookie |
-| Testing | pytest + real PostgreSQL (64 integration tests, 95% coverage), Vitest + Testing Library (46 frontend tests), Python Playwright E2E scripts |
-| Deployment | Docker Compose: PostgreSQL 17 + FastAPI + nginx (production SPA + `/api` proxy) |
+| Testing | pytest integration tests against real PostgreSQL, Vitest + Testing Library, Playwright E2E |
+| Deployment | Docker Compose (nginx + FastAPI + PostgreSQL), Vercel Services + Neon PostgreSQL |
 
-## Roles
+## Quick start
 
-- **Admin** — full access, organization settings, users, invitations.
-- **Manager** — products, categories, suppliers, stock movements, imports, reports.
-- **Viewer** — read-only access to data and reports, including CSV export.
+### Docker Compose
 
-The backend enforces every permission and scopes every query to the current user's organization. Hiding UI actions is not treated as authorization.
-
-## Repository layout
-
+```powershell
+Copy-Item .env.example .env
+# Set POSTGRES_PASSWORD, SECRET_KEY, CORS_ORIGINS, and FRONTEND_URL in .env
+docker compose config
+docker compose up -d --build
 ```
-backend/          FastAPI application, models, services, Alembic, tests
-frontend/         React SPA
-docs/             Architecture, database, decisions, plan, deployment
-scripts/          Playwright E2E verification scripts
-docker-compose.yml  PostgreSQL + backend + nginx stack
-.env.example      Deployment/Compose variables
+
+Open **http://localhost:8080**. On an empty database, the app redirects to `/setup` to create the first organization and Admin. The backend runs Alembic migrations on start, waits for PostgreSQL, and is never published outside the Compose network.
+
+### Local development
+
+```powershell
+# Backend
+cd backend
+py -3.13 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e ".[dev]"
+Copy-Item .env.example .env
+.\.venv\Scripts\python.exe -m alembic upgrade head
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
+
+# Frontend (second terminal)
+cd frontend
+npm.cmd install
+Copy-Item .env.example .env
+npm.cmd run dev
+```
+
+Open **http://localhost:5173**. Vite proxies `/api` to FastAPI on port 8000.
+
+## Quality checks
+
+```powershell
+# Backend
+cd backend
+.\.venv\Scripts\python.exe -m ruff check .
+.\.venv\Scripts\python.exe -m mypy app
+.\.venv\Scripts\python.exe -m pytest --cov=app --cov-report=term
+.\.venv\Scripts\python.exe -m alembic check
+
+# Frontend
+cd frontend
+npm.cmd run typecheck
+npm.cmd run lint
+npm.cmd test
+npm.cmd run build
+```
+
+Current verified suite:
+
+- **65 backend integration tests**, 95% coverage, against real PostgreSQL.
+- **46 frontend Vitest/Testing Library tests** across 10 files.
+- **Playwright E2E** covering login, product creation, report freshness, stock in/out, invalid stock-out blocking, cleanup/archive, report focus, archived filtering, 320 px overflow, and keyboard combobox behavior.
+- Docker Compose and the live Vercel deployment were exercised with the same real-app scripts.
+
+## Project structure
+
+```text
+backend/
+  app/api/v1/        FastAPI routers
+  app/services/      business logic and transactions
+  app/repositories/  SQLAlchemy queries and aggregates
+  app/models/        SQLAlchemy models and enums
+  app/schemas/       Pydantic request/response models
+  app/core/          config, security, cookies, errors, pagination
+  tests/             pytest integration tests
+frontend/
+  src/app/           router and providers
+  src/features/      dashboard, products, movements, reports, alerts, settings, auth
+  src/components/    app shell and shared UI primitives
+  src/services/      typed API clients
+  src/hooks/         auth, URL state, search, theme
+docs/                architecture, database, decisions, deployment, phase reports
+scripts/             Playwright E2E verification
+docker-compose.yml   PostgreSQL + backend + nginx stack
+vercel.json          Vercel Services configuration for the hosted demo
 ```
 
 ## Documentation
 
-- [Agent guide (AGENTS.md)](AGENTS.md)
 - [Local setup](docs/SETUP.md)
-- [Deployment guide](docs/DEPLOYMENT.md)
+- [Deployment guide](docs/DEPLOYMENT.md) — Docker Compose and Vercel/Neon
 - [Architecture](docs/ARCHITECTURE.md)
 - [Database design](docs/DATABASE.md)
-- [Implementation plan](docs/PLAN.md)
 - [Architecture decisions](docs/DECISIONS.md)
-- [Phase 1 report](docs/PHASE1_REPORT.md)
-- [Phase 2 report](docs/PHASE2_REPORT.md)
-- [Phase 3 report](docs/PHASE3_REPORT.md)
-- [Phase 4 report](docs/PHASE4_REPORT.md)
-- [Phase 5 report](docs/PHASE5_REPORT.md)
-- [Phase 6 report](docs/PHASE6_REPORT.md)
-- [Phase 7 report](docs/PHASE7_REPORT.md)
+- [Implementation plan](docs/PLAN.md)
 - [Security review](docs/SECURITY_REVIEW.md)
-- [Skills-based quality audit](docs/QUALITY_AUDIT.md)
+- [Quality audit](docs/QUALITY_AUDIT.md)
+- [Phase 7 report](docs/PHASE7_REPORT.md)
 
-## Verified local environment
+## Demo data
 
-- Python 3.13.17, PostgreSQL 17.12, Node.js 24.22.1, npm 11.19.1
-- Local databases `stockflow` and `stockflow_test` are created and reachable through SQLAlchemy.
-- Backend dependencies are installed in `backend/.venv`; `ruff`, `mypy`, and **64 backend tests** pass (95% coverage).
-- Alembic initial schema is applied; `alembic check` reports no drift.
-- Frontend: `tsc --noEmit`, ESLint, **46 Vitest tests**, and production build pass with React 19, Vite 8, Tailwind CSS 4, and TypeScript 5.9.3; `npm audit --omit=dev` reports 0 vulnerabilities.
-- Browser verification covered setup, login/logout, dashboard, products, stock movements, alerts, search, invitations, reports, settings, role restrictions, light/dark themes, URL state persistence, and coarse-pointer touch targets.
-- Playwright E2E scripts pass against the real backend/PostgreSQL: `scripts/e2e_smoke.py` (login → product → report freshness → stock in → invalid stock-out blocked → stock out → cleanup/archive) and `scripts/e2e_ui_checks.py` (search focus, archived toggle, 320px overflow, ProductPicker keyboard).
-- Production build and FastAPI production settings verified in Chromium through a local server matching the nginx SPA fallback, `/api/` proxy, security headers, and strict CSP; both Playwright scripts pass against it.
-- Docker Desktop 4.103.0 (Engine 29.10.2, Compose v5.8.1) is installed at `D:\Docker\DockerDesktop`; `docker compose config`, `docker compose up -d --build`, healthchecks, migrations, nginx headers/SPA/API proxy, volume persistence, Playwright E2E scripts, and backup/restore were verified against the real Compose stack.
+The hosted demo workspace (`Demo Retail`) includes 4 categories, 3 suppliers, 16 products, and a 30-day movement ledger with stock-ins, sales, low-stock items, and an out-of-stock item. It is seeded through the public API and direct SQL movement inserts so the dashboard and reports reflect a realistic operating history.
 
-## Frontend (Phase 4–5)
+---
 
-Stack: React 19, TypeScript 5.9, Vite 8, Tailwind CSS 4, shadcn-style Radix components, Lucide icons, Recharts, React Router 7, TanStack Query 5, React Hook Form + Zod, cmdk, sonner.
-
-Routes: `/login`, `/setup`, `/invite/:token`, `/` (Dashboard), `/products`, `/products/new`, `/products/:id`, `/products/:id/edit`, `/categories`, `/stock-movements`, `/suppliers`, `/suppliers/:id`, `/alerts`, `/reports`, `/settings`, `/403`, and a not-found fallback. All authenticated routes are lazy-loaded and guarded.
-
-- App shell: sidebar navigation with live alert badge, topbar, breadcrumbs, global search (`Ctrl/⌘+K`), notifications popover, theme switcher, user menu, responsive mobile sheet.
-- Auth: access token stays in memory; refresh uses the HttpOnly cookie; 401 responses trigger a single-flight refresh and retry.
-- Roles: Viewer sees read-only UI, no create/edit/import/restock controls, and only Profile + Appearance in Settings. Manager gets inventory actions but no team/organization administration. Backend remains the authority.
-- Design: dark graphite surfaces with a restrained purple accent, plus a full light theme; Inter variable font bundled locally.
-- Reports: Inventory Value, Stock Flow, and Movement History tabs with live charts/tables, search, category/product/date filters, day/week/month grouping, pagination, and CSV exports. Available to all authenticated roles.
-
-## Backend API (Phase 2–5)
-
-Base path: `/api/v1`. Swagger UI: `http://localhost:8000/docs`.
-
-- `auth`: setup-status, setup, login, refresh, logout, me, change-password, accept-invitation
-- `users`: list and update users (Admin)
-- `invitations`: create, list, revoke invitation links (Admin)
-- `organization`: read profile, update name/currency/timezone (Admin)
-- `categories`: list with product counts and stock value, CRUD, delete blocked while products exist
-- `suppliers`: list/detail with statistics, CRUD, delete blocked while referenced, stock-in history
-- `products`: search/filter/sort/paginate, create with optional initial stock, update without quantity changes, archive/restore, CSV export, import template, validation/commit import
-- `stock-movements`: immutable history with filters and pagination; create stock-in, stock-out, or adjustment with row-level locking; no update/delete endpoints
-- `alerts`: low-stock and out-of-stock summary and filtered list
-- `dashboard`: KPIs, movement overview, stock in vs out, inventory value by category, products by category, recent transactions, low stock, recently added
-- `reports`: inventory valuation, stock-flow series, and movement history with filters/pagination, plus matching CSV exports
-- `health`: `/health`, `/health/ready`
-
-See [docs/SETUP.md](docs/SETUP.md) for commands.
-
-Secrets are never committed. `.env` files are gitignored; `.env.example` files contain placeholders only.
+Built as a portfolio project with an emphasis on correctness, auditability, and a calm, usable interface. If you're reviewing the code, start with [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) and [`docs/DECISIONS.md`](docs/DECISIONS.md).

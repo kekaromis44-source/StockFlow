@@ -113,6 +113,24 @@ def test_hsts_is_only_added_in_production(monkeypatch):
         assert "Strict-Transport-Security" not in development_response.headers
 
 
+def test_database_url_normalizes_managed_postgres_schemes():
+    assert (
+        _settings(database_url="postgresql://user:pass@host/db").database_url
+        == "postgresql+psycopg://user:pass@host/db"
+    )
+    assert (
+        _settings(database_url="postgres://user:pass@host/db").database_url
+        == "postgresql+psycopg://user:pass@host/db"
+    )
+    assert (
+        _settings(database_url="postgresql+psycopg://user:pass@host/db").database_url
+        == "postgresql+psycopg://user:pass@host/db"
+    )
+
+    with pytest.raises(ValidationError):
+        _settings(database_url="mysql://user:pass@host/db")
+
+
 def test_cookie_auth_endpoints_reject_untrusted_origin(client, new_client):
     untrusted = {"Origin": "http://evil.example"}
     trusted = {"Origin": "http://localhost:5173"}

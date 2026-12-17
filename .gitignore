@@ -19,6 +19,9 @@ node_modules/
 frontend/dist/
 .vite/
 
+# Vercel
+.vercel/
+
 # Environment
 .env
 .env.*

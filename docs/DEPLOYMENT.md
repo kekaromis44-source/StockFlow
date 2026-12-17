@@ -18,6 +18,91 @@ The browser talks only to nginx on one origin. Nginx serves the SPA with a fallb
 
 > Runtime verified on this machine with Docker Desktop 4.103.0 (Engine 29.10.2, Compose v5.8.1): `docker compose config`, `docker compose up -d --build`, healthchecks, migration-on-start, nginx headers/SPA/API proxy, volume persistence across `docker compose down`/`up -d`, both Playwright E2E scripts against `http://localhost:8080`, and a `pg_dump`/`pg_restore` backup round-trip into a scratch database all passed. See [PHASE7_REPORT.md](PHASE7_REPORT.md) for details.
 
+## Hosted demo: Vercel Services + Neon
+
+The portfolio demo is deployed as one Vercel project using **Services** (beta) and a Neon PostgreSQL database provisioned through the Vercel Marketplace:
+
+- **Production URL:** <https://stockflow-zeta-ashy.vercel.app>
+- **Project:** `eliot-production/stockflow`
+- **Database:** Neon free plan, pooled `DATABASE_URL` injected by the integration.
+
+### How routing works
+
+[`vercel.json`](../vercel.json) declares two services and keeps the public surface same-origin:
+
+| Service | Root | Runtime | Responsibility |
+|---|---|---|---|
+| `frontend` | `frontend/` | Vite static build | SPA, `/theme-init.js`, SPA fallback, security headers/CSP |
+| `backend` | `backend/` | FastAPI (`app.main:app`) | `/api/v1/*`, health probes |
+
+Top-level rewrites send `/api/(.*)` to the backend service and every other path to the frontend service. The backend receives the original `/api/v1/...` path, so the existing FastAPI routers work unchanged. Because the browser sees one origin, the refresh cookie, Origin checks, and CORS behave like the nginx deployment.
+
+The backend normalizes managed PostgreSQL URLs (`postgresql://` and `postgres://` become `postgresql+psycopg://`) and uses SQLAlchemy `NullPool` when the `VERCEL` environment variable is present. This avoids holding serverless database connections open between invocations.
+
+### Environment variables
+
+Set these on the Vercel project for **Production** (and Preview if you use preview deployments):
+
+| Variable | Value |
+|---|---|
+| `ENVIRONMENT` | `production` |
+| `COOKIE_SECURE` | `true` |
+| `DOCS_ENABLED` | `false` |
+| `SECRET_KEY` | Random secret, at least 32 characters |
+| `CORS_ORIGINS` | Exact production origin, e.g. `https://stockflow-zeta-ashy.vercel.app` |
+| `FRONTEND_URL` | Same exact origin, used in invitation links |
+| `DATABASE_URL` | Injected automatically by the Neon integration |
+
+Generate the JWT secret locally and add it without printing it into logs:
+
+```powershell
+$bytes = New-Object byte[] 36
+[System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+$secret = [Convert]::ToBase64String($bytes).Replace('+','-').Replace('/','_').TrimEnd('=')
+npx vercel@latest env add SECRET_KEY production --value $secret --sensitive --yes --force
+```
+
+### Migrations
+
+Vercel Functions are request-scoped, so migrations are **not** run on deploy. Apply them from a trusted machine against the unpooled Neon connection:
+
+```powershell
+# Pull production env vars, then run Alembic with DATABASE_URL_UNPOOLED
+npx vercel@latest env pull .env.vercel.production --environment=production --yes
+cd backend
+$line = Get-Content ..\.env.vercel.production | Where-Object { $_ -match '^DATABASE_URL_UNPOOLED=' } | Select-Object -First 1
+$env:DATABASE_URL = ($line -replace '^DATABASE_URL_UNPOOLED=', '').Trim('"').Trim("'")
+.\.venv\Scripts\python.exe -m alembic upgrade head
+.\.venv\Scripts\python.exe -m alembic current
+```
+
+Do not commit the pulled env file. Add `.env.vercel.production` to your local ignore list if you choose a different filename; the repository already ignores `.env.*`.
+
+### Deploy and verify
+
+```powershell
+npx vercel@latest link --yes --scope eliot-production --project stockflow
+npx vercel@latest deploy --prod --yes
+```
+
+Post-deploy checks:
+
+```powershell
+curl.exe -s https://stockflow-zeta-ashy.vercel.app/api/v1/auth/setup-status
+curl.exe -s -o NUL -w "%{http_code}" https://stockflow-zeta-ashy.vercel.app/products
+python scripts\e2e_ui_checks.py --base-url https://stockflow-zeta-ashy.vercel.app
+```
+
+Verified on the hosted demo: root and deep links return the SPA, `/healthz` returns `ok`, `setup-status` responds with `no-store`, security headers/CSP match the nginx configuration, both demo roles can sign in, the dashboard loads real Neon data, and the Playwright UI checks pass.
+
+### Serverless notes
+
+- The Vercel project uses the **Services** beta. Keep build settings inside each service and public routing/rewrites at the top level of `vercel.json`.
+- Function execution is capped at 30 seconds in `vercel.json`; report queries and stock mutations are designed to stay well below that.
+- Neon's pooled connection string is the right choice for the app; use the unpooled URL only for migrations and administrative tasks.
+- Vercel does not run `docker-entrypoint.sh`, so `RUN_MIGRATIONS` is a Compose-only setting.
+- The hosted demo uses seeded portfolio data. To reset it, truncate `stock_movements`, reset product quantities, and re-seed through the API; do not point the demo at production business data.
+
 ## Quick start
 
 From the repository root:

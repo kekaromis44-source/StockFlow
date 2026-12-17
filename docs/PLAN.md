@@ -131,6 +131,10 @@ Verification:
 - Migrations and healthchecks pass
 - Production frontend build served correctly
 
+## Post-phase — Portfolio README and hosted demo
+
+Status: complete. Added `vercel.json` Services configuration (Vite frontend + FastAPI backend), managed PostgreSQL URL normalization and serverless `NullPool`, Neon Marketplace database, hosted demo at <https://stockflow-zeta-ashy.vercel.app>, seeded demo workspace, real app screenshots in `docs/screenshots/`, and a portfolio README with live demo credentials. Deployment notes are in [DEPLOYMENT.md](DEPLOYMENT.md).
+
 ## Quality gate after every phase
 
 1. Inspect file structure and imports.

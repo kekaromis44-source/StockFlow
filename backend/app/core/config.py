@@ -50,7 +50,15 @@ class Settings(BaseSettings):
     @field_validator("database_url", "test_database_url")
     @classmethod
     def validate_database_url(cls, value: str | None) -> str | None:
-        if value is not None and not value.startswith("postgresql"):
+        if value is None:
+            return None
+        # Managed PostgreSQL providers (Neon, Vercel Marketplace, etc.) usually
+        # expose `postgresql://` or `postgres://` URLs without a driver segment.
+        if value.startswith("postgres://"):
+            value = "postgresql+psycopg://" + value[len("postgres://") :]
+        elif value.startswith("postgresql://"):
+            value = "postgresql+psycopg://" + value[len("postgresql://") :]
+        if not value.startswith("postgresql"):
             raise ValueError("Database URL must use PostgreSQL")
         return value
 

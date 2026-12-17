@@ -6,7 +6,7 @@ This file gives coding agents the project map, commands, invariants, and skill r
 
 StockFlow is an inventory management SaaS: React 19 + TypeScript + Vite 8 + Tailwind CSS 4 + shadcn-style Radix + TanStack Query + Recharts frontend, FastAPI + SQLAlchemy 2.0 (sync) + Pydantic 2 + Alembic backend, PostgreSQL 17.
 
-- Phases 1–7 are complete (see `docs/PHASE*_REPORT.md`), plus a skills-based quality pass (`docs/QUALITY_AUDIT.md`) and security review (`docs/SECURITY_REVIEW.md`). Current test suite: 64 backend integration tests (95% coverage) and 46 frontend Vitest/Testing Library tests across 10 files. Phase 7 added Docker Compose deployment packaging and it is runtime-verified on this machine with Docker Desktop 4.103.0 (Engine 29.10.2, Compose v5.8.1), including image builds, migrations-on-start, healthchecks, nginx proxy/headers, Playwright E2E on `http://localhost:8080`, and backup/restore.
+- Phases 1–7 are complete (see `docs/PHASE*_REPORT.md`), plus a skills-based quality pass (`docs/QUALITY_AUDIT.md`) and security review (`docs/SECURITY_REVIEW.md`). Current test suite: 65 backend integration tests (95% coverage) and 46 frontend Vitest/Testing Library tests across 10 files. Phase 7 added Docker Compose deployment packaging and it is runtime-verified on this machine with Docker Desktop 4.103.0 (Engine 29.10.2, Compose v5.8.1), including image builds, migrations-on-start, healthchecks, nginx proxy/headers, Playwright E2E on `http://localhost:8080`, and backup/restore.
 - Product docs live in `docs/` (`ARCHITECTURE.md`, `DATABASE.md`, `DECISIONS.md`, `PLAN.md`, `SETUP.md`, `DEPLOYMENT.md`).
 - Local demo workspace: `Demo Retail`, admin `admin@stockflow.demo` / `AdminPass123!`, viewer `viewer2@stockflow.demo` / `ViewerPass123!`.
 - Test database `stockflow_test` is isolated and truncated before every pytest test. Never run tests against the dev database.
@@ -38,6 +38,7 @@ Run from `D:\StockFlow\frontend` (use `npm.cmd`; PowerShell may block `npm.ps1`)
 - `.env` files hold local secrets, are gitignored, and must never be committed.
 - System Python has Playwright + Chromium installed for E2E scripts; the backend venv may not. Scripts: `scripts/e2e_smoke.py` (full CRUD/stock-in/out smoke with cleanup) and `scripts/e2e_ui_checks.py` (report focus, archived toggle, 320px overflow, ProductPicker keyboard).
 - Production/deployment commands (from repo root; Docker Desktop 4.103.0 is installed locally at `D:\Docker\DockerDesktop`): `docker compose config`, `docker compose up -d --build`, `docker compose ps`, `docker compose logs -f backend`. Root `.env` is created from `.env.example` and gitignored; see `docs/DEPLOYMENT.md` for secrets, TLS, migrations, backups, and restores.
+- Hosted demo: Vercel project `eliot-production/stockflow` at `https://stockflow-zeta-ashy.vercel.app` (Vercel Services + Neon PostgreSQL). Deploy with `npx.cmd --yes vercel@latest deploy --prod --yes`; migrations are run locally against Neon’s unpooled URL before deploy. Demo accounts: viewer `viewer@stockflow.demo` / `ViewerPass123!`, manager `manager@stockflow.demo` / `ManagerPass123!`; admin is not published for the public demo. See `docs/DEPLOYMENT.md`.
 - Production build serving: nginx (`frontend/nginx.conf`) serves `frontend/dist` with SPA fallback, `/api/` proxy to `backend:8000`, strict CSP (`script-src 'self'`; theme bootstrap is `frontend/public/theme-init.js`, not inline), and security headers. Keep it that way when editing `index.html`.
 
 ## Code map
@@ -62,7 +63,9 @@ Frontend (`frontend/src/`):
 
 Deployment files (repo root / images):
 
+- `vercel.json` — Vercel Services config: `frontend/` (Vite SPA + fallback + security headers/CSP) and `backend/` (`app.main:app`), with `/api/(.*)` routed to the backend service. `.vercelignore` excludes local secrets/tests/docs from uploads.
 - `docker-compose.yml` — `db` (PostgreSQL 17, named volume, no published port), `backend` (migration-on-start, internal `expose`, readiness healthcheck), `web` (nginx, loopback bind by default, `/healthz`, depends on backend healthy).
+- `docs/screenshots/` — committed real app captures used by `README.md`.
 - `backend/Dockerfile`, `backend/docker-entrypoint.sh` — non-root runtime image; entrypoint runs `alembic upgrade head` then execs Uvicorn.
 - `frontend/Dockerfile`, `frontend/nginx.conf` — multi-stage Node build into nginx; SPA fallback, `/api/` proxy, security headers/CSP.
 - `.env.example` — root Compose template; never commit `.env`.

@@ -53,7 +53,7 @@ Run quality checks:
 .\.venv\Scripts\python.exe -m pytest
 ```
 
-The suite covers auth/roles, invitations, categories, suppliers, products, stock movements and concurrency, CSV import/export, dashboard, alerts, reports, and security (headers, HSTS, CORS, Origin/CSRF checks, JWT validation, error sanitization, cookie flags). It runs against `stockflow_test`; the test session applies Alembic migrations and truncates tables before each test. Current suite: 64 tests at 95% coverage.
+The suite covers auth/roles, invitations, categories, suppliers, products, stock movements and concurrency, CSV import/export, dashboard, alerts, reports, and security (headers, HSTS, CORS, Origin/CSRF checks, JWT validation, error sanitization, cookie flags). It runs against `stockflow_test`; the test session applies Alembic migrations and truncates tables before each test. Current suite: 65 tests at 95% coverage.
 
 Run the API dev server:
 
@@ -71,7 +71,7 @@ Run migrations:
 .\.venv\Scripts\python.exe -m alembic check
 ```
 
-Tests run against `stockflow_test` (configured through `TEST_DATABASE_URL` in `.env`). The test session applies Alembic migrations and truncates tables before each test. Current suite: 64 tests, including a concurrent stock-out test, report totals/export checks, timezone bucketing, cross-organization isolation, and security header/origin/error-sanitization coverage. TestClient uses `httpx2` (dev dependency) to avoid the Starlette deprecation warning.
+Tests run against `stockflow_test` (configured through `TEST_DATABASE_URL` in `.env`). The test session applies Alembic migrations and truncates tables before each test. Current suite: 65 tests, including a concurrent stock-out test, report totals/export checks, timezone bucketing, cross-organization isolation, and security header/origin/error-sanitization coverage. TestClient uses `httpx2` (dev dependency) to avoid the Starlette deprecation warning.
 
 ## 3. Frontend
 
